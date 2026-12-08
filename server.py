@@ -393,8 +393,8 @@ I18N = {
         "close_title": "Close (stays closed)",
         "queue_label": "Download queue:",
         "clear_list": "Clear list",
-        "cat_header": "Public Broadcasting Catalog (DACH)",
-        "cat_desc": "Automated sync for ARD, ZDF, Arte, 3sat, KiKa, ORF & SRF into your media library.",
+        "cat_header": "Public TV Catalog",
+        "cat_desc": "Default public broadcasters and presets for the selected region.",
         "cat_sync_now": "Sync Catalog Now",
         "enabled": "Enabled",
         "periodic_sync": "Periodic background sync",
@@ -471,13 +471,39 @@ I18N = {
         "set_base_url": "Base URL (for proxy/streaming):",
         "set_lang": "Interface Language:",
         "set_default_region": "Default Region Tab:",
+        "set_mode_strm": "STRM (0 MB Stream - ideal for Jellyfin/Kodi/Emby)",
+        "set_mode_mp4": "MP4 Download (Offline - ideal for Plex)",
+        "set_export_ph": "e.g. /media/Export or /media/Movies",
+        "js_retry": "Retry",
+        "js_dl_done_badge": "Download (MP4)",
+        "js_dls_active": "Downloads active",
+        "js_dls_done": "Downloads completed",
+        "js_queued": "Queued...",
+        "js_queuing": "Queuing download:",
+        "js_importing": "Importing...",
+        "js_archived": "Imported",
+        "js_import_failed": "Import failed",
+        "js_net_error": "Network error",
+        "js_testing": "Testing connection...",
+        "js_deleting": "Deleting...",
+        "js_confirm_del_ep": "Delete this episode from disk?",
+        "js_confirm_del_shows": "Delete all selected shows and files from disk?",
+        "js_deleting_shows": "Deleting shows...",
+        "js_exporting": "Exporting...",
+        "prog_checking": "Checking stream availability...",
+        "prog_aborted": "Check aborted.",
+        "prog_cleanup_done": "Link cleanup finished",
+        "prog_removed": "expired entries removed",
+        "prog_healed": "healed",
+        "prog_err": "Error during link check",
+        "cat_eu_note": "Regional broadcasters are accessible from within their home country without VPN.",
+        "cat_eu_open": "Browse in Discover",
+        "cat_eu_search": "Search Broadcaster",
         "set_jf_title": "Jellyfin / Emby Integration",
-        "set_jf_desc": "Triggers a library scan (/Library/Refresh) after imports or deletions.",
         "set_jf_url": "Jellyfin / Emby Server URL:",
         "set_jf_key": "API Key:",
         "set_jf_test": "Test Jellyfin Connection",
         "set_plex_title": "Plex Media Server Integration",
-        "set_plex_desc": "Triggers a Plex library refresh (/library/sections/all/refresh). MP4 mode is recommended for Plex.",
         "set_plex_url": "Plex Server URL:",
         "set_plex_token": "Plex Token (X-Plex-Token):",
         "set_plex_test": "Test Plex Connection",
@@ -532,8 +558,8 @@ I18N = {
         "close_title": "Schließen (bleibt geschlossen)",
         "queue_label": "Download-Warteschlange:",
         "clear_list": "Liste leeren",
-        "cat_header": "Öffentlich-Rechtlicher Programmkatalog (DACH)",
-        "cat_desc": "Automatischer Abgleich von ARD, ZDF, Arte, 3sat, KiKa, ORF & SRF direkt in deine Bibliothek.",
+        "cat_header": "Öffentlich-Rechtlicher Programmkatalog",
+        "cat_desc": "Standard-Sender und Presets der jeweiligen Region.",
         "cat_sync_now": "Katalog jetzt abgleichen",
         "enabled": "Aktiviert",
         "periodic_sync": "Periodischer Hintergrund-Sync",
@@ -610,13 +636,39 @@ I18N = {
         "set_base_url": "Eigene Basis-URL (für Proxy/Streaming):",
         "set_lang": "Oberflächen-Sprache:",
         "set_default_region": "Standard-Länderreiter:",
+        "set_mode_strm": "STRM (0 MB Stream - ideal für Jellyfin/Kodi/Emby)",
+        "set_mode_mp4": "MP4-Download (Offline / ideal für Plex)",
+        "set_export_ph": "z.B. /media/Export oder /media/Filme",
+        "js_retry": "Wiederholen",
+        "js_dl_done_badge": "Download (MP4)",
+        "js_dls_active": "Downloads aktiv",
+        "js_dls_done": "Downloads abgeschlossen",
+        "js_queued": "In Warteschlange...",
+        "js_queuing": "Reihe Download ein:",
+        "js_importing": "Importiere...",
+        "js_archived": "Im Archiv",
+        "js_import_failed": "Import fehlgeschlagen",
+        "js_net_error": "Netzwerkfehler",
+        "js_testing": "Teste Verbindung...",
+        "js_deleting": "Lösche...",
+        "js_confirm_del_ep": "Diese Folge wirklich von der Festplatte löschen?",
+        "js_confirm_del_shows": "Alle ausgewählten Sendungen und Dateien von der Festplatte löschen?",
+        "js_deleting_shows": "Lösche Sendungen...",
+        "js_exporting": "Exportiere...",
+        "prog_checking": "Prüfe Erreichbarkeit der Streams...",
+        "prog_aborted": "Prüfung abgebrochen.",
+        "prog_cleanup_done": "Tote-Links-Bereinigung fertig",
+        "prog_removed": "abgelaufene Beiträge entfernt",
+        "prog_healed": "erneuert",
+        "prog_err": "Fehler bei Link-Prüfung",
+        "cat_eu_note": "Regionale Sender sind im jeweiligen Land regulär ohne VPN abrufbar.",
+        "cat_eu_open": "In Entdecken öffnen",
+        "cat_eu_search": "Sender durchsuchen",
         "set_jf_title": "Jellyfin / Emby Anbindung",
-        "set_jf_desc": "Sendet nach jedem Import oder Löschvorgang einen Scan-Befehl (/Library/Refresh).",
         "set_jf_url": "Jellyfin / Emby Server-URL:",
         "set_jf_key": "API-Schlüssel:",
         "set_jf_test": "Jellyfin Verbindung testen",
         "set_plex_title": "Plex Media Server Anbindung",
-        "set_plex_desc": "Sendet nach Importen einen Scan-Befehl an Plex. Für Plex wird MP4 empfohlen.",
         "set_plex_url": "Plex Server-URL:",
         "set_plex_token": "Plex Token (X-Plex-Token):",
         "set_plex_test": "Plex Verbindung testen",
@@ -770,6 +822,39 @@ EUROPEAN_REGIONS = {
         },
         "extra_uploaders": ["pizzaflix", "mosfilm", "shout! studios", "shout studios", "gravitas ventures"],
     },
+}
+
+
+
+
+EUROPEAN_CATALOG_PRESETS = {
+    "arte": [
+        {"title": "Arte (EN / DE / FR / ES / IT / PL)", "desc": "DRM-free European culture, documentaries & cinema", "query": "Arte"},
+    ],
+    "fr": [
+        {"title": "France.tv", "desc": "French public television (news, documentaries, culture)", "query": "france.tv"},
+        {"title": "Arte France", "desc": "Arte French-language catalog", "query": "Arte"},
+    ],
+    "it": [
+        {"title": "Rai / RaiPlay", "desc": "Italian public broadcasting (Rai News, Rai Cultura)", "query": "rai"},
+        {"title": "Arte Italiano", "desc": "Arte Italian-language catalog", "query": "Arte"},
+    ],
+    "es": [
+        {"title": "RTVE Play", "desc": "Spanish public television (documentaries, news, cinema)", "query": "RTVE"},
+        {"title": "Arte Español", "desc": "Arte Spanish-language catalog", "query": "Arte"},
+    ],
+    "pt": [
+        {"title": "RTP Play", "desc": "Portuguese public broadcasting (culture & documentaries)", "query": "RTP"},
+        {"title": "Arte", "desc": "Arte European catalog", "query": "Arte"},
+    ],
+    "nordics": [
+        {"title": "NRK TV (Norway)", "desc": "Norwegian public broadcasting archive", "query": "NRK"},
+        {"title": "SVT Play (Sweden)", "desc": "Swedish public broadcasting archive", "query": "SVT"},
+    ],
+    "intl": [
+        {"title": "Arte (English)", "desc": "DRM-free European documentaries & cinema in English", "query": "Arte"},
+        {"title": "Archive.org (Public Domain)", "desc": "Classic feature films & public-domain archives", "query": "feature_films"},
+    ],
 }
 
 
@@ -2083,7 +2168,7 @@ def run_cleanup_dead_links():
         "percent": 0,
         "done": 0,
         "total": max(1, len(strm_entries)),
-        "current": "Prüfe Erreichbarkeit der Streams...",
+        "current": t("prog_checking", get_lang()),
         "last_msg": ""
     })
 
@@ -2094,7 +2179,7 @@ def run_cleanup_dead_links():
     try:
         for idx, (eid, entry) in enumerate(strm_entries, start=1):
             if cancel_requested.is_set():
-                progress_state["last_msg"] = "Prüfung abgebrochen."
+                progress_state["last_msg"] = t("prog_aborted", get_lang())
                 break
 
             title = entry.get("title") or entry.get("show") or "Stream"
@@ -2145,9 +2230,9 @@ def run_cleanup_dead_links():
         msg_parts = [f"{removed_count} abgelaufene Beiträge entfernt"]
         if removed_subs:
             msg_parts.append(f"{removed_subs} inaktive Abos bereinigt")
-        progress_state["last_msg"] = f"Tote-Links-Bereinigung fertig: {', '.join(msg_parts)}."
+        progress_state["last_msg"] = f"{t('prog_cleanup_done', get_lang())}: {removed_count} {t('prog_removed', get_lang())}."
     except Exception as e:
-        progress_state["last_msg"] = f"Fehler bei Link-Prüfung: {e}"
+        progress_state["last_msg"] = f"{t('prog_err', get_lang())}: {e}"
     finally:
         progress_state["active"] = False
 
@@ -4370,6 +4455,27 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
     )
 
 
+    region_tabs_catalog = "".join([
+        f'<a href="/?tab=catalog&region={r_key}" class="preset-pill {"active" if region==r_key else ""}">{r_val["flag"]} {html.escape(r_val["label"])}</a>'
+        for r_key, r_val in EUROPEAN_REGIONS.items()
+    ])
+
+    eu_catalog_cards_html = ""
+    if region != "dach":
+        for item_eu in EUROPEAN_CATALOG_PRESETS.get(region, EUROPEAN_CATALOG_PRESETS["intl"]):
+            eu_catalog_cards_html += f"""
+            <div class="preset-row">
+              <div>
+                <strong>{html.escape(item_eu["title"])}</strong>
+                <div class="muted" style="font-size:0.82rem;">{html.escape(item_eu["desc"])}</div>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <a href="/?tab=discover&region={region}&source=oerr" class="btn-sm" style="text-decoration:none; background:#0284c7;">{html.escape(t("cat_eu_open", lang))}</a>
+                <a href="/?tab=search&region={region}&q={urllib.parse.quote(item_eu["query"])}" class="btn-sm" style="text-decoration:none; background:#15803d;">{html.escape(t("cat_eu_search", lang))}</a>
+              </div>
+            </div>
+            """
+
     region_tabs_discover = "".join([
         f'<a href="/?tab=discover&region={r_key}&source={html.escape(source)}&preset=all&genre={html.escape(genre)}" class="preset-pill {"active" if region==r_key else ""}">{r_val["flag"]} {html.escape(r_val["label"])}</a>'
         for r_key, r_val in EUROPEAN_REGIONS.items()
@@ -4645,7 +4751,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
 <body>
   <div class="nav-bar">
     <div class="nav">
-      <a href="/?tab=catalog" class="{'active' if tab=='catalog' else ''}">{html.escape(t('nav_catalog', lang))}</a>
+      <a href="/?tab=catalog&region={region}" class="{'active' if tab=='catalog' else ''}">{html.escape(t('nav_catalog', lang))}</a>
       <a href="/?tab=discover&region={region}" class="{'active' if tab=='discover' else ''}">✨ {html.escape(t('nav_discover', lang))}</a>
       <a href="/?tab=search&region={region}" class="{'active' if tab=='search' else ''}">{html.escape(t('nav_search', lang))}</a>
       <a href="/?tab=library" class="{'active' if tab=='library' else ''}">{html.escape(t('nav_library', lang))} ({len(sorted_shows)})</a>
@@ -4659,7 +4765,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
       <div id="progressText" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:260px; font-weight:600;">{html.escape(t("processing", lang))}</div>
       <div style="display:flex; align-items:center; gap:6px;">
         <button type="button" onclick="cancelCurrentTask(event)" class="btn-danger-sm" style="padding:2px 8px; font-weight:600; font-size:0.75rem;">{html.escape(t("cancel", lang))}</button>
-        <button type="button" onclick="dismissProgressBox(event)" class="btn-sm" style="padding:2px 8px; font-size:0.8rem; background:#374151; cursor:pointer;" title="Schließen (bleibt geschlossen)">✕</button>
+        <button type="button" onclick="dismissProgressBox(event)" class="btn-sm" style="padding:2px 8px; font-size:0.8rem; background:#374151; cursor:pointer;" title="{html.escape(t('close_title', lang))}">✕</button>
       </div>
     </div>
     <div class="bar-bg"><div id="progressFill" class="bar-fill"></div></div>
@@ -4669,33 +4775,36 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
 
   {f'''
   <div class="card" style="margin-bottom:14px;">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
       <div>
-        <strong>Öffentlich-Rechtlicher Programmkatalog (DACH)</strong>
-        <div class="muted" style="font-size:0.85rem;">Automatischer Abgleich von ARD, ZDF, Arte, 3sat, KiKa, ORF & SRF direkt in deine Jellyfin-Bibliothek.</div>
+        <strong>{html.escape(t("cat_header", lang))}</strong>
+        <div class="muted" style="font-size:0.85rem;">{html.escape(t("cat_desc", lang))}</div>
       </div>
-      <form method="post" action="/catalog/sync">
-        <button type="submit" class="btn-sync">{html.escape(t("cat_sync_now", lang))}</button>
-      </form>
+      {f'<form method="post" action="/catalog/sync"><button type="submit" class="btn-sync">{html.escape(t("cat_sync_now", lang))}</button></form>' if region == 'dach' else ''}
+    </div>
+    <div class="discover-presets-bar">
+      <span class="muted" style="font-size:0.8rem; margin-right:4px;">{html.escape(t("region_label", lang))}</span>
+      {region_tabs_catalog}
     </div>
   </div>
 
+  {f'''
   <form method="post" action="/catalog/config">
     <div class="card" style="margin-bottom:14px;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
         <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
           <label class="chk">
-            <input type="checkbox" name="catalog_enabled" {'checked' if cfg.get('catalog_enabled', False) else ''}> Aktiviert
+            <input type="checkbox" name="catalog_enabled" {'checked' if cfg.get('catalog_enabled', False) else ''}> {html.escape(t("enabled", lang))}
           </label>
           <label class="chk">
-            <input type="checkbox" name="catalog_auto_sync" {'checked' if cfg.get('catalog_auto_sync', False) else ''}> Periodischer Hintergrund-Sync
+            <input type="checkbox" name="catalog_auto_sync" {'checked' if cfg.get('catalog_auto_sync', False) else ''}> {html.escape(t("periodic_sync", lang))}
           </label>
         </div>
         <div class="inline-form">
           <label style="font-size:0.85rem;">{html.escape(t("import_mode", lang))}
             <select name="catalog_mode">
-              <option value="strm" {'selected' if current_cat_mode=='strm' else ''}>STRM (0 MB Stream)</option>
-              <option value="mp4" {'selected' if current_cat_mode=='mp4' else ''}>MP4-Download (Offline)</option>
+              <option value="strm" {'selected' if current_cat_mode=='strm' else ''}>STRM (0 MB)</option>
+              <option value="mp4" {'selected' if current_cat_mode=='mp4' else ''}>MP4</option>
             </select>
           </label>
           <label style="font-size:0.85rem;">{html.escape(t("max_eps", lang))}
@@ -4713,8 +4822,12 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
       <button type="submit" class="btn">{html.escape(t("save_selection", lang))}</button>
     </div>
   </form>
-
-
+  ''' if region == 'dach' else f'''
+  <div class="card" style="padding:4px 0; margin-bottom:14px;">
+    {eu_catalog_cards_html}
+  </div>
+  <div class="muted" style="font-size:0.82rem; margin-bottom:18px;">{html.escape(t("cat_eu_note", lang))}</div>
+  '''}
   ''' if tab == 'catalog' else ''}
 
 
@@ -4913,89 +5026,87 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
     <h3 style="margin-top:0;">{html.escape(t("set_header", lang))}</h3>
     <form method="post" action="/settings" class="form-grid" style="max-width:620px;">
       <label>
-        Medien-Quelle (Speicherpfad /media):
+        {html.escape(t("set_media_root", lang))}
         <input type="text" name="media_root" value="{html.escape(cfg.get('media_root','/media'))}" required>
       </label>
       <label>
-        Eigene Basis-URL (für Proxy/Streaming):
+        {html.escape(t("set_base_url", lang))}
         <input type="text" name="base_url" value="{html.escape(cfg.get('base_url','http://localhost:8082'))}" required>
       </label>
 
       <div style="border-top:1px solid #222630; padding-top:12px; margin-top:6px;">
-        <strong style="color:#93c5fd; font-size:0.95rem;">Jellyfin / Emby Anbindung</strong>
-        <div class="muted" style="font-size:0.8rem; margin-bottom:8px;">Sendet nach jedem Import oder Löschvorgang einen Scan-Befehl (/Library/Refresh).</div>
-        <label>
-          Jellyfin / Emby Server-URL:
+        <strong style="color:#93c5fd; font-size:0.95rem;">{html.escape(t("set_jf_title", lang))}</strong>
+        <label style="margin-top:8px;">
+          {html.escape(t("set_jf_url", lang))}
           <input type="text" name="jellyfin_url" value="{html.escape(cfg.get('jellyfin_url','http://localhost:8096'))}">
         </label>
         <label>
-          API-Schlüssel:
+          {html.escape(t("set_jf_key", lang))}
           <input type="text" name="jellyfin_api_key" value="{html.escape(cfg.get('jellyfin_api_key',''))}">
         </label>
         <div style="margin-top:6px;">
-          <button type="button" class="btn-sm" onclick="testJellyfin()">Jellyfin Verbindung testen</button>
+          <button type="button" class="btn-sm" onclick="testJellyfin()">{html.escape(t("set_jf_test", lang))}</button>
           <span id="jfResult" style="margin-left:10px; font-size:0.88rem;"></span>
         </div>
       </div>
 
       <div style="border-top:1px solid #222630; padding-top:12px; margin-top:6px;">
-        <strong style="color:#fcd34d; font-size:0.95rem;">Plex Media Server Anbindung</strong>
-        <div class="muted" style="font-size:0.8rem; margin-bottom:8px;">Sendet nach Importen einen Scan-Befehl an Plex (/library/sections/all/refresh). Hinweis: Für Plex wird MP4 empfohlen.</div>
-        <label>
-          Plex Server-URL:
+        <strong style="color:#fcd34d; font-size:0.95rem;">{html.escape(t("set_plex_title", lang))}</strong>
+        <label style="margin-top:8px;">
+          {html.escape(t("set_plex_url", lang))}
           <input type="text" name="plex_url" value="{html.escape(cfg.get('plex_url','http://localhost:32400'))}">
         </label>
         <label>
-          Plex Token (X-Plex-Token):
+          {html.escape(t("set_plex_token", lang))}
           <input type="text" name="plex_token" value="{html.escape(cfg.get('plex_token',''))}">
         </label>
         <div style="margin-top:6px;">
-          <button type="button" class="btn-sm" onclick="testPlex()">Plex Verbindung testen</button>
+          <button type="button" class="btn-sm" onclick="testPlex()">{html.escape(t("set_plex_test", lang))}</button>
           <span id="plexResult" style="margin-left:10px; font-size:0.88rem;"></span>
         </div>
       </div>
 
       <div style="border-top:1px solid #222630; padding-top:12px; margin-top:6px;">
-        <strong style="font-size:0.95rem;">{html.escape(t('set_gen_title', lang))}</strong>
+        <strong style="font-size:0.95rem;">{html.escape(t("set_gen_title", lang))}</strong>
         <label style="margin-top:8px;">
-          {html.escape(t('set_lang', lang))}
+          {html.escape(t("set_lang", lang))}
           <select name="ui_language">
             <option value="en" {'selected' if cfg.get('ui_language','en')=='en' else ''}>English (Default)</option>
             <option value="de" {'selected' if cfg.get('ui_language','en')=='de' else ''}>Deutsch</option>
           </select>
         </label>
         <label>
-          {html.escape(t('set_default_region', lang))}
+          {html.escape(t("set_default_region", lang))}
           <select name="default_region">
             {"".join([f'<option value="{rk}" {"selected" if cfg.get("default_region","dach")==rk else ""}>{rv["flag"]} {html.escape(rv["label"])}</option>' for rk, rv in EUROPEAN_REGIONS.items()])}
           </select>
         </label>
         <label style="margin-top:8px;">
-          Standard-Modus für neue Importe:
+          {html.escape(t("set_def_mode", lang))}
           <select name="default_mode">
-            <option value="strm" {'selected' if cfg.get('default_mode')=='strm' else ''}>STRM (0 MB Stream - ideal für Jellyfin/Kodi/Emby)</option>
-            <option value="mp4" {'selected' if cfg.get('default_mode')=='mp4' else ''}>MP4-Download (Offline / ideal für Plex)</option>
+            <option value="strm" {'selected' if cfg.get('default_mode')=='strm' else ''}>{html.escape(t("set_mode_strm", lang))}</option>
+            <option value="mp4" {'selected' if cfg.get('default_mode')=='mp4' else ''}>{html.escape(t("set_mode_mp4", lang))}</option>
           </select>
         </label>
         <label>
-          Standard Export-Zielordner (für Hardlinks):
-          <input type="text" name="export_root" value="{html.escape(cfg.get('export_root',''))}" placeholder="z.B. /media/Export oder /media/Filme">
+          {html.escape(t("set_export_root", lang))}
+          <input type="text" name="export_root" value="{html.escape(cfg.get('export_root',''))}" placeholder="{html.escape(t('set_export_ph', lang))}">
         </label>
         <label>
-          Sync-Intervall (Stunden):
-          <input type="number" name="sync_interval_hours" value="{cfg.get('sync_interval_hours',12)}" min="1" max="168">
+          {html.escape(t("set_sync_interval", lang))}
+          <input type="number" name="sync_interval_hours" value="{cfg.get('sync_interval_hours',6)}" min="1" max="168">
         </label>
         <label class="chk">
           <input type="checkbox" name="use_proxy_in_strm" {'checked' if cfg.get('use_proxy_in_strm', False) else ''}>
-          STRM-Streams über lokalen Server leiten (Proxy)
+          {html.escape(t("set_proxy_strm", lang))}
         </label>
         <label class="chk">
           <input type="checkbox" name="auto_cleanup_expired" {'checked' if cfg.get('auto_cleanup_expired', True) else ''}>
-          {html.escape(t('set_auto_cleanup', lang))}
+          {html.escape(t("set_auto_cleanup", lang))}
         </label>
         <label class="chk">
           <input type="checkbox" name="auto_heal_streams" {'checked' if cfg.get('auto_heal_streams', True) else ''}>
-          {html.escape(t('set_auto_heal', lang))}
+          {html.escape(t("set_auto_heal", lang))}
         </label>
       </div>
 
@@ -5007,13 +5118,14 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
   ''' if tab == 'settings' else ''}
 
   <script>
+    const UI = {json.dumps(I18N.get(lang, I18N["en"]))};
     function showInstantProgress(msg) {{
       sessionStorage.removeItem('progressBoxDismissed');
       window.progressBoxDismissed = false;
       const box = document.getElementById('progressBox');
       if (box) {{
         box.style.display = 'block';
-        document.getElementById('progressText').innerText = msg || 'Verarbeite...';
+        document.getElementById('progressText').innerText = msg || UI.processing;
         document.getElementById('progressFill').style.width = '35%';
       }}
     }}
@@ -5039,10 +5151,10 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
               rowBtn.innerText = '⏳ ' + dl.percent + '%' + spd;
             }} else if (dl.status === 'failed') {{
               rowBtn.disabled = false;
-              rowBtn.innerText = '🔄 Wiederholen';
+              rowBtn.innerText = '🔄 ' + UI.js_retry;
               rowBtn.style.background = '#dc2626';
             }} else if (dl.status === 'finished') {{
-              rowBtn.outerHTML = '<span class="badge ok" style="background:#065f46; color:#a7f3d0; font-weight:600; padding:3px 8px;">💾 Download (MP4)</span>';
+              rowBtn.outerHTML = '<span class="badge ok" style="background:#065f46; color:#a7f3d0; font-weight:600; padding:3px 8px;">💾 ' + UI.js_dl_done_badge + '</span>';
             }}
           }}
         }});
@@ -5055,7 +5167,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
           box.style.display = 'block';
           if (hideTimeout) {{ clearTimeout(hideTimeout); hideTimeout = null; }}
           qList.style.display = 'block';
-          let qHtml = '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;"><span class="muted" style="font-size:0.75rem;">Download-Warteschlange:</span><button type="button" onclick="clearDownloadsQueue()" style="background:none; border:none; color:#94a3b8; cursor:pointer; font-size:0.72rem;">✕ Liste leeren</button></div>';
+          let qHtml = '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;"><span class="muted" style="font-size:0.75rem;">' + UI.queue_label + '</span><button type="button" onclick="clearDownloadsQueue()" style="background:none; border:none; color:#94a3b8; cursor:pointer; font-size:0.72rem;">✕ ' + UI.clear_list + '</button></div>';
           let activeCount = 0;
           dls.forEach(dl => {{
             const isFin = dl.status === 'finished';
@@ -5064,7 +5176,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
             const statusColor = isFin ? '#86efac' : (isFail ? '#f87171' : '#38bdf8');
             if (!isFin && !isFail) activeCount++;
 
-            const retryBtn = isFail ? ('<button type="button" class="btn-sm" style="background:#2563eb; padding:2px 6px; font-size:0.7rem; margin-left:6px;" data-id="' + dl.id + '" data-title="' + encodeURIComponent(dl.title || '') + '" onclick="retryDownloadFromBtn(this)">🔄 Wiederholen</button>') : '';
+            const retryBtn = isFail ? ('<button type="button" class="btn-sm" style="background:#2563eb; padding:2px 6px; font-size:0.7rem; margin-left:6px;" data-id="' + dl.id + '" data-title="' + encodeURIComponent(dl.title || '') + '" onclick="retryDownloadFromBtn(this)">🔄 ' + UI.js_retry + '</button>') : '';
             const spdBadge = (!isFin && !isFail && dl.speed) ? (' <span style="background:#0f172a; border:1px solid #0284c7; color:#38bdf8; font-size:0.7rem; font-weight:600; padding:1px 5px; border-radius:3px; margin-left:6px;">⚡ ' + dl.speed + '</span>') : '';
 
             qHtml += '<div style="margin-bottom:8px; background:#1e2430; padding:6px; border-radius:4px;">' +
@@ -5079,7 +5191,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
             '</div>';
           }});
           qList.innerHTML = qHtml;
-          document.getElementById('progressText').innerText = activeCount > 0 ? ('Downloads aktiv (' + activeCount + ' parallel)...') : 'Downloads abgeschlossen';
+          document.getElementById('progressText').innerText = activeCount > 0 ? (UI.js_dls_active + ' (' + activeCount + ')...') : UI.js_dls_done;
           document.getElementById('progressFill').style.width = activeCount > 0 ? '75%' : '100%';
           if (activeCount === 0 && dls.length > 0 && !hideTimeout) {{
             hideTimeout = setTimeout(() => {{
@@ -5092,7 +5204,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
           if (data.active) {{
             if (hideTimeout) {{ clearTimeout(hideTimeout); hideTimeout = null; }}
             box.style.display = 'block';
-            document.getElementById('progressText').innerText = data.current ? data.current : 'Verarbeite...';
+            document.getElementById('progressText').innerText = data.current ? data.current : UI.processing;
             document.getElementById('progressFill').style.width = (data.percent || 0) + '%';
           }} else {{
             if (data.last_msg) {{
@@ -5119,7 +5231,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
 
     async function testJellyfin() {{
       const el = document.getElementById('jfResult');
-      el.innerHTML = '<span class="muted">Teste Verbindung...</span>';
+      el.innerHTML = '<span class="muted">' + UI.js_testing + '</span>';
       const jfUrl = document.querySelector('input[name="jellyfin_url"]')?.value || '';
       const jfKey = document.querySelector('input[name="jellyfin_api_key"]')?.value || '';
       try {{
@@ -5302,25 +5414,25 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
       const btn = document.getElementById('btn-dl-' + entryId);
       if (btn) {{
         btn.disabled = true;
-        btn.innerText = '⏳ In Warteschlange...';
+        btn.innerText = '⏳ ' + UI.js_queued;
       }}
-      showInstantProgress('Reihe Download ein: ' + title);
+      showInstantProgress(UI.js_queuing + ' ' + title);
       try {{
         const res = await fetch('/api/upgrade/' + entryId, {{method: 'POST'}});
         const d = await res.json();
       }} catch (e) {{
         alert('Fehler beim Starten: ' + e);
-        if (btn) {{ btn.disabled = false; btn.innerText = '⬇️ Als MP4 laden'; }}
+        if (btn) {{ btn.disabled = false; btn.innerText = '⬇️ ' + UI.btn_dl_mp4; }}
       }}
     }}
 
     async function deleteSingleEpisode(event, entryId) {{
-      if (!confirm("Diese Folge wirklich von der Festplatte löschen?")) return;
+      if (!confirm(UI.js_confirm_del_ep)) return;
       const btn = event.target;
       const tr = document.getElementById("ep-row-" + entryId) || btn.closest("tr");
       const card = btn.closest(".card");
       btn.disabled = true;
-      btn.innerText = "Lösche...";
+      btn.innerText = UI.js_deleting;
 
       try {{
         const res = await fetch("/api/delete-entry/" + entryId, {{method: "POST"}});
@@ -5347,12 +5459,12 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
         }} else {{
           alert("Fehler beim Löschen: " + (data.msg || "Unbekannt"));
           btn.disabled = false;
-          btn.innerText = "🗑️ Folge löschen";
+          btn.innerText = "🗑️ " + UI.btn_delete;
         }}
       }} catch (err) {{
-        alert("Netzwerkfehler beim Löschen: " + err);
+        alert(UI.js_net_error + ": " + err);
         btn.disabled = false;
-        btn.innerText = "🗑️ Folge löschen";
+        btn.innerText = "🗑️ " + UI.btn_delete;
       }}
     }}
 
@@ -5361,7 +5473,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
     async function importDiscoverCard(btn, mode) {{
       const origText = btn.innerText;
       btn.disabled = true;
-      btn.innerText = "⏳ Importiere...";
+      btn.innerText = "⏳ " + UI.js_importing;
       try {{
         const b64 = btn.getAttribute("data-payload") || "";
         const binary = atob(b64);
@@ -5372,7 +5484,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
         const payloadStr = new TextDecoder().decode(bytes);
         const payload = JSON.parse(payloadStr);
         payload.mode = mode;
-        showInstantProgress("Importiere " + (payload.title || "Film") + "...");
+        showInstantProgress(UI.js_importing + " " + (payload.title || ""));
         const res = await fetch("/api/import-discover", {{
           method: "POST",
           headers: {{"Content-Type": "application/json"}},
@@ -5380,16 +5492,16 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
         }});
         const d = await res.json();
         if (d.ok) {{
-          btn.innerText = "✅ Im Archiv";
+          btn.innerText = "✅ " + UI.js_archived;
           btn.style.background = "#10b981";
           btn.style.color = "#fff";
         }} else {{
-          alert("Fehler: " + (d.msg || "Import fehlgeschlagen"));
+          alert("Fehler: " + (d.msg || UI.js_import_failed));
           btn.disabled = false;
           btn.innerText = origText;
         }}
       }} catch (err) {{
-        alert("Netzwerkfehler: " + err);
+        alert(UI.js_net_error + ": " + err);
         btn.disabled = false;
         btn.innerText = origText;
       }}
@@ -5397,7 +5509,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
 
     // --- HARDLINK EXPORT ---
     async function exportSingleHardlink(entryId, title) {{
-      showInstantProgress("Exportiere Hardlink für " + title + "...");
+      showInstantProgress(UI.js_exporting);
       try {{
         const res = await fetch("/api/export-hardlink", {{
           method: "POST",
@@ -5412,7 +5524,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
     }}
 
     async function exportShowHardlink(showName) {{
-      showInstantProgress("Exportiere Sendung " + showName + "...");
+      showInstantProgress(UI.js_exporting);
       try {{
         const res = await fetch("/api/export-hardlink", {{
           method: "POST",
@@ -5436,11 +5548,11 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
       if (cbs.length > 0) {{
         if (btn) {{
           btn.style.display = "inline-block";
-          btn.innerText = "🗑️ Ausgewählte (" + cbs.length + ") löschen";
+          btn.innerText = "🗑️ " + UI.delete_selected + " (" + cbs.length + ")";
         }}
         if (sticky) {{
           sticky.style.display = "flex";
-          if (stickyTxt) stickyTxt.innerText = cbs.length + " Medienordner ausgewählt";
+          if (stickyTxt) stickyTxt.innerText = cbs.length + " " + UI.selected_folders_suffix;
         }}
       }} else {{
         if (btn) btn.style.display = "none";
@@ -5469,10 +5581,10 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
     async function batchDeleteSelectedShows() {{
       const cbs = Array.from(document.querySelectorAll(".show-batch-cb:checked"));
       if (cbs.length === 0) return;
-      if (!confirm("Möchtest du wirklich alle " + cbs.length + " ausgewählten Sendungen und zugehörigen Dateien von der Festplatte löschen?")) return;
+      if (!confirm(UI.js_confirm_del_shows)) return;
 
       const showNames = cbs.map(cb => cb.value);
-      showInstantProgress("Lösche " + showNames.length + " Sendungen...");
+      showInstantProgress(UI.js_deleting_shows);
       try {{
         const res = await fetch("/api/delete-shows/batch", {{
           method: "POST",
@@ -5572,7 +5684,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
 
     async function testPlex() {{
       const el = document.getElementById('plexResult');
-      el.innerHTML = '<span class="muted">Teste Plex Verbindung...</span>';
+      el.innerHTML = '<span class="muted">' + UI.js_testing + '</span>';
       const plexUrl = document.querySelector('input[name="plex_url"]')?.value || '';
       const plexToken = document.querySelector('input[name="plex_token"]')?.value || '';
       try {{
