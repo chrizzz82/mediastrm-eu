@@ -1,7 +1,7 @@
 services:
-  mediathek-strm:
+  mediastrm-eu:
     build: .
-    container_name: mediathek-strm
+    container_name: mediastrm-eu
     user: "1000:100"
     ports:
       - "8082:8082"
