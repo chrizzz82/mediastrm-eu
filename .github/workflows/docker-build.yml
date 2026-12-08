@@ -35,5 +35,5 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/mediathek-strm:latest
+          tags: ghcr.io/chrizzz82/mediastrm-eu:latest
 
