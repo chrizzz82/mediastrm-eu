@@ -17,7 +17,7 @@ import requests
 from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-app = FastAPI(title="Mediathek-STRM v1.6.0.e")
+app = FastAPI(title="Mediathek-STRM v1.6.2.e")
 
 DATA_DIR = Path("/data")
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -355,7 +355,7 @@ CATALOG_PRESETS = {
     }
 }
 DEFAULT_CONFIG = {
-    "media_root": os.environ.get("MEDIA_ROOT", "/media"),
+    "media_root": os.environ.get("MEDIA_ROOT") or ("/mediathek" if Path("/mediathek").exists() else "/media"),
     "base_url": os.environ.get("BASE_URL", "http://localhost:8082"),
     "jellyfin_url": os.environ.get("JELLYFIN_URL", "http://localhost:8096"),
     "jellyfin_api_key": os.environ.get("JELLYFIN_API_KEY", ""),
@@ -378,7 +378,7 @@ DEFAULT_CONFIG = {
 }
 
 
-# I18N & Region definitions for Mediathek-STRM v1.6.0.e
+# I18N & Region definitions for Mediathek-STRM v1.6.2.e
 
 I18N = {
     "en": {
@@ -387,7 +387,7 @@ I18N = {
         "nav_search": "Search",
         "nav_library": "Library",
         "nav_settings": "Settings",
-        "edition_badge": "European Edition (v1.6.0.e)",
+        "edition_badge": "European Edition (v1.6.2.e)",
         "processing": "Processing...",
         "cancel": "Cancel",
         "close_title": "Close (stays closed)",
@@ -488,17 +488,89 @@ I18N = {
         "js_deleting": "Deleting...",
         "js_confirm_del_ep": "Delete this episode from disk?",
         "js_confirm_del_shows": "Delete all selected shows and files from disk?",
+        "js_confirm_del_show_pre": "Permanently delete the entire show",
+        "js_confirm_del_show_post": "and ALL its files from disk?",
+        "js_confirm_del_movies": "Permanently delete ALL movies and their files from disk?",
         "js_deleting_shows": "Deleting shows...",
+        "js_deleting_show": "Deleting show:",
+        "js_deleted_show": "Deleted show",
         "js_exporting": "Exporting...",
+        "js_error_prefix": "Error:",
+        "js_starting_import": "Starting import...",
+        "js_starting_mp4": "Starting MP4 downloads...",
+        "js_pausing_sub": "Pausing subscription...",
+        "js_resuming_sub": "Resuming subscription...",
+        "js_deleting_sub": "Deleting subscription & files...",
+        "js_confirm_cancel_sub_files": "Cancel this subscription AND permanently delete all its files from disk?",
+        "js_confirm_remove_paused": "Remove this paused subscription from the list? (Files on disk will be kept)",
+        "js_confirm_del_paused_files": "Remove this paused subscription AND delete all its files from disk?",
+        "js_confirm_del_eps": "Permanently delete all selected items from disk?",
+        "js_deleting_eps": "Deleting items...",
         "prog_checking": "Checking stream availability...",
+        "prog_checking_item": "Checking:",
         "prog_aborted": "Check aborted.",
         "prog_cleanup_done": "Link cleanup finished",
         "prog_removed": "expired entries removed",
         "prog_healed": "healed",
         "prog_err": "Error during link check",
+        "prog_fetching_all": "Searching all episodes:",
+        "prog_fetch_done": "Fetch completed:",
+        "prog_no_hits_for": "No results for:",
+        "prog_sync_ok": "Catalog sync completed",
+        "prog_del_entry": "Deleting item from disk...",
+        "prog_del_entry_done": "Item deleted from disk.",
+        "prog_del_show": "Deleting show:",
+        "prog_del_show_done": "Show and all files deleted.",
+        "prog_del_batch_done": "shows deleted.",
+        "prog_subs_cleaned": "inactive subscriptions removed.",
+        "prog_subs_cleared": "All subscriptions canceled.",
+        "prog_sub_canceled": "Subscription canceled (files on disk kept).",
+        "prog_sub_paused": "Subscription paused. No new episodes will be fetched.",
+        "prog_sub_resumed": "Subscription resumed!",
+        "api_no_eps": "No items selected.",
+        "api_no_shows": "No shows selected.",
+        "api_plex_401": "Plex reachable, but X-Plex-Token is invalid (401).",
+        "api_plex_fail": "Plex connection failed:",
+        "api_hl_ok": "Hardlink created:",
+        "api_dl_started": "Download started!",
+        "api_mp4_missing": "MP4 file not found on disk.",
+        "api_no_mp4s": "No downloaded MP4 files found.",
+        "api_invalid_req": "Invalid request.",
+        "api_import_err": "Import error:",
         "cat_eu_note": "Regional broadcasters are accessible from within their home country without VPN.",
         "cat_eu_open": "Browse in Discover",
         "cat_eu_search": "Search Broadcaster",
+        "disc_refresh": "Refresh",
+        "disc_cached": "Cached",
+        "search_show_eps": "Show items in this broadcast",
+        "search_latest": "Latest:",
+        "lib_fetch_all_title": "Search and import all available episodes of this show",
+        "lib_del_all_movies": "Delete all movies",
+        "lib_del_show_files": "Delete show & files",
+        "lib_unknown": "Unknown",
+        "lib_movies_group": "Movies",
+        "lib_stream_badge": "Stream (STRM / 0 MB)",
+        "lib_dl_badge": "Download (MP4 / Offline)",
+        "lib_inactive_sub": "Inactive (0 episodes)",
+        "lib_pause_title": "Pause subscription. Existing files remain on disk.",
+        "lib_resume_title": "Resume subscription for future episodes.",
+        "lib_remove_title": "Remove from list (keep files)",
+        "lib_del_with_files_title": "Remove subscription and delete all files from disk",
+        "cat_opt_filme": "Movies",
+        "cat_opt_serien": "Series & Drama",
+        "cat_opt_krimis": "Crime & Suspense",
+        "cat_opt_dokus": "Documentaries & Science",
+        "cat_opt_news": "News & Current Affairs",
+        "cat_opt_regional": "Regional News",
+        "cat_opt_talk": "Talk & Satire",
+        "cat_opt_report": "Reports & Investigative",
+        "cat_opt_mag": "Magazines & Consumer",
+        "cat_opt_cook": "Cooking & Food",
+        "cat_opt_health": "Health & Medicine",
+        "cat_opt_travel": "Travel & Culture",
+        "cat_opt_culture": "Arts & Music",
+        "cat_opt_kids": "Kids & Family",
+        "cat_opt_sport": "Sports & Highlights",
         "set_jf_title": "Jellyfin / Emby Integration",
         "set_jf_url": "Jellyfin / Emby Server URL:",
         "set_jf_key": "API Key:",
@@ -552,7 +624,7 @@ I18N = {
         "nav_search": "Mediathek-Suche",
         "nav_library": "Bibliothek",
         "nav_settings": "Einstellungen",
-        "edition_badge": "Europa Edition (v1.6.0.e)",
+        "edition_badge": "Europa Edition (v1.6.2.e)",
         "processing": "Verarbeite...",
         "cancel": "Abbrechen",
         "close_title": "Schließen (bleibt geschlossen)",
@@ -653,17 +725,89 @@ I18N = {
         "js_deleting": "Lösche...",
         "js_confirm_del_ep": "Diese Folge wirklich von der Festplatte löschen?",
         "js_confirm_del_shows": "Alle ausgewählten Sendungen und Dateien von der Festplatte löschen?",
+        "js_confirm_del_show_pre": "Möchtest du die gesamte Sendung",
+        "js_confirm_del_show_post": "und ALLE zugehörigen Dateien unwiderruflich von der Festplatte löschen?",
+        "js_confirm_del_movies": "Möchtest du wirklich ALLE Spielfilme und zugehörigen Dateien von der Festplatte löschen?",
         "js_deleting_shows": "Lösche Sendungen...",
+        "js_deleting_show": "Lösche Sendung:",
+        "js_deleted_show": "Sendung gelöscht:",
         "js_exporting": "Exportiere...",
+        "js_error_prefix": "Fehler:",
+        "js_starting_import": "Starte Import...",
+        "js_starting_mp4": "Starte MP4-Downloads...",
+        "js_pausing_sub": "Pausiere Abo...",
+        "js_resuming_sub": "Aktiviere Abo wieder...",
+        "js_deleting_sub": "Lösche Abo & Dateien...",
+        "js_confirm_cancel_sub_files": "Möchtest du das Abo kündigen UND alle vorhandenen Dateien dieser Sendung unwiderruflich von der Festplatte löschen?",
+        "js_confirm_remove_paused": "Angehaltenes Abo wirklich aus der Liste entfernen? (Vorhandene Dateien bleiben auf der Festplatte erhalten)",
+        "js_confirm_del_paused_files": "Angehaltenes Abo entfernen UND alle zugehörigen Dateien von der Festplatte löschen?",
+        "js_confirm_del_eps": "Möchtest du wirklich alle ausgewählten Einträge von der Festplatte löschen?",
+        "js_deleting_eps": "Lösche Einträge...",
         "prog_checking": "Prüfe Erreichbarkeit der Streams...",
+        "prog_checking_item": "Prüfe:",
         "prog_aborted": "Prüfung abgebrochen.",
         "prog_cleanup_done": "Tote-Links-Bereinigung fertig",
         "prog_removed": "abgelaufene Beiträge entfernt",
         "prog_healed": "erneuert",
         "prog_err": "Fehler bei Link-Prüfung",
+        "prog_fetching_all": "Suche alle Folgen:",
+        "prog_fetch_done": "Vervollständigung abgeschlossen:",
+        "prog_no_hits_for": "Keine Treffer für:",
+        "prog_sync_ok": "Katalog-Sync abgeschlossen",
+        "prog_del_entry": "Lösche Beitrag von Festplatte...",
+        "prog_del_entry_done": "Beitrag erfolgreich von Festplatte gelöscht.",
+        "prog_del_show": "Lösche Sendung:",
+        "prog_del_show_done": "Sendung und alle Dateien wurden vollständig gelöscht.",
+        "prog_del_batch_done": "Sendungen erfolgreich gelöscht.",
+        "prog_subs_cleaned": "inaktive Abonnements entfernt.",
+        "prog_subs_cleared": "Alle Abonnements wurden gekündigt.",
+        "prog_sub_canceled": "Abonnement gekündigt (Dateien auf Festplatte bleiben erhalten).",
+        "prog_sub_paused": "Abo angehalten. Es werden keine neuen Folgen geladen.",
+        "prog_sub_resumed": "Abo wieder aktiviert!",
+        "api_no_eps": "Keine Folgen ausgewählt.",
+        "api_no_shows": "Keine Sendungen ausgewählt.",
+        "api_plex_401": "Plex erreichbar, aber X-Plex-Token ist ungültig (401).",
+        "api_plex_fail": "Plex Verbindung fehlgeschlagen:",
+        "api_hl_ok": "Hardlink erstellt:",
+        "api_dl_started": "Download gestartet!",
+        "api_mp4_missing": "MP4-Datei nicht auf Festplatte gefunden.",
+        "api_no_mp4s": "Keine heruntergeladenen MP4-Dateien gefunden.",
+        "api_invalid_req": "Ungültige Anfrage.",
+        "api_import_err": "Import-Fehler:",
         "cat_eu_note": "Regionale Sender sind im jeweiligen Land regulär ohne VPN abrufbar.",
         "cat_eu_open": "In Entdecken öffnen",
         "cat_eu_search": "Sender durchsuchen",
+        "disc_refresh": "Aktualisieren",
+        "disc_cached": "Zwischengespeichert",
+        "search_show_eps": "Beiträge in dieser Sendung anzeigen",
+        "search_latest": "Aktuell:",
+        "lib_fetch_all_title": "Alle verfügbaren Folgen dieser Sendung suchen und importieren",
+        "lib_del_all_movies": "Alle Filme löschen",
+        "lib_del_show_files": "Sendung & alle Dateien löschen",
+        "lib_unknown": "Unbekannt",
+        "lib_movies_group": "Spielfilme",
+        "lib_stream_badge": "Stream (STRM / 0 MB)",
+        "lib_dl_badge": "Download (MP4 / Offline)",
+        "lib_inactive_sub": "Inaktiv (0 Folgen)",
+        "lib_pause_title": "Pausiert das Abo. Bestehende Dateien bleiben auf der Festplatte erhalten.",
+        "lib_resume_title": "Abo wieder aktivieren. Künftig werden wieder neue Folgen geladen.",
+        "lib_remove_title": "Aus Liste entfernen (Dateien behalten)",
+        "lib_del_with_files_title": "Abo entfernen und alle Dateien von der Festplatte löschen",
+        "cat_opt_filme": "Spielfilme (Filme)",
+        "cat_opt_serien": "Serien & Drama",
+        "cat_opt_krimis": "Krimi & Spannung",
+        "cat_opt_dokus": "Dokus & Wissen",
+        "cat_opt_news": "Nachrichten & Aktuelles",
+        "cat_opt_regional": "Regional- & Lokalnachrichten",
+        "cat_opt_talk": "Talk & Satire",
+        "cat_opt_report": "Reportagen & Investigativ",
+        "cat_opt_mag": "Magazine & Verbraucher",
+        "cat_opt_cook": "Kochen & Genuss",
+        "cat_opt_health": "Gesundheit & Medizin",
+        "cat_opt_travel": "Reise & Heimat",
+        "cat_opt_culture": "Kultur & Musik",
+        "cat_opt_kids": "Kinder & Familie",
+        "cat_opt_sport": "Sport & Highlights",
         "set_jf_title": "Jellyfin / Emby Anbindung",
         "set_jf_url": "Jellyfin / Emby Server-URL:",
         "set_jf_key": "API-Schlüssel:",
@@ -748,7 +892,7 @@ EUROPEAN_REGIONS = {
         "yt_suffix": "film complet français",
         "default_oerr_query": "film",
         "yt_channels": {
-            "filmclips_fr": ("Film&Clips Français", ["film&clips français", "film & clips français", "filmclips"]),
+            "filmclips_fr": ("Film&Clips Français", ["film&clips", "film & clips", "filmclips"]),
             "cinenanar": ("Ciné Nanar", ["ciné nanar", "cine nanar"]),
             "popcornfr": ("PopcornFR", ["popcornfr", "popcorn fr"]),
             "cinenet_fr": ("CiNENET FR", ["cinenet"]),
@@ -775,7 +919,7 @@ EUROPEAN_REGIONS = {
         "yt_suffix": "película completa español",
         "default_oerr_query": "cine",
         "yt_channels": {
-            "filmclips_es": ("Film&Clips Español", ["film&clips en español", "film&clips español", "film & clips"]),
+            "filmclips_es": ("Film&Clips Español", ["film&clips", "film & clips", "filmclips"]),
             "cinetel": ("Cinetel Multimedia", ["cinetel", "cinetel multimedia"]),
             "cinenet_es": ("CiNENET ES", ["cinenet"]),
             "grjngo_es": ("Grjngo Español", ["grjngo"]),
@@ -788,7 +932,7 @@ EUROPEAN_REGIONS = {
         "yt_suffix": "filme completo português",
         "default_oerr_query": "cinema",
         "yt_channels": {
-            "filmclips_pt": ("Film&Clips Português", ["film&clips em português", "film&clips português", "film&clips"]),
+            "filmclips_pt": ("Film&Clips Português", ["film&clips", "film & clips", "filmclips"]),
             "cinenet_pt": ("CiNENET PT", ["cinenet"]),
             "netzkino_pt": ("Netzkino PT", ["netzkino"]),
         },
@@ -826,6 +970,27 @@ EUROPEAN_REGIONS = {
 
 
 
+
+DISCOVER_CACHE: Dict[tuple, dict] = {}
+DISCOVER_CACHE_TTL = 900  # 15 minutes
+discover_cache_lock = threading.Lock()
+_last_library_reconcile_ts = 0.0
+
+def get_cached_discover(key: tuple, fetcher, force_refresh: bool = False):
+    now = time.time()
+    if not force_refresh:
+        with discover_cache_lock:
+            hit = DISCOVER_CACHE.get(key)
+            if hit and (now - hit["ts"]) < DISCOVER_CACHE_TTL:
+                return hit["items"], True
+    items = fetcher()
+    if items:
+        with discover_cache_lock:
+            if len(DISCOVER_CACHE) > 80:
+                oldest_k = min(DISCOVER_CACHE.keys(), key=lambda k: DISCOVER_CACHE[k]["ts"])
+                DISCOVER_CACHE.pop(oldest_k, None)
+            DISCOVER_CACHE[key] = {"ts": now, "items": items}
+    return items, False
 
 EUROPEAN_CATALOG_PRESETS = {
     "arte": [
@@ -1299,93 +1464,137 @@ def clean_movie_display_title(raw_title: str, desc: str = "") -> str:
     return t or raw_title
 
 
+def _run_ytsearch_single(search_str: str, fetch_count: int = 16) -> List[dict]:
+    cmd = [
+        "yt-dlp",
+        "--dump-single-json",
+        "--flat-playlist",
+        "--playlist-end", str(fetch_count),
+        "--no-warnings",
+        f"ytsearch{fetch_count}:{search_str}"
+    ]
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
+        if res.returncode == 0 and res.stdout.strip():
+            return json.loads(res.stdout).get("entries") or []
+    except Exception as err:
+        print(f"[YouTube SubQuery Error] {err}")
+    return []
+
+
 def query_youtube_films(query: str, limit: int = 24, channel_preset: str = "all", region: str = "dach") -> List[dict]:
     """
     Searches movies on YouTube strictly from verified, officially licensed
     distributors for the selected European region.
+    Uses channel-targeted parallel queries so every region reliably returns hits
+    while enforcing the strict regional whitelist and global piracy blocklist.
     """
     reg_cfg = EUROPEAN_REGIONS.get(region, EUROPEAN_REGIONS["dach"])
-    search_term = query.strip()
-    if not any(w in search_term.lower() for w in ("film", "ganzer", "movie", "cinema", "complet", "completo", "película", "pelicula", "filme")):
-        search_term += " " + reg_cfg["yt_suffix"]
-
     yt_channels_map = reg_cfg.get("yt_channels", {})
+
     allowed_uploaders_region = []
     for _k, (_lbl, aliases) in yt_channels_map.items():
         allowed_uploaders_region.extend(aliases)
     allowed_uploaders_region.extend(reg_cfg.get("extra_uploaders", []))
 
-    cmd = [
-        "yt-dlp",
-        "--dump-single-json",
-        "--flat-playlist",
-        "--playlist-end", str(limit * 2),
-        "--no-warnings",
-        f"ytsearch{limit * 2}:{search_term}"
-    ]
-    try:
-        res = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
-        if res.returncode != 0 or not res.stdout.strip():
-            return []
-        data = json.loads(res.stdout)
-        entries = data.get("entries") or []
-        items = []
-        for e in entries:
-            if not e:
-                continue
-            dur = e.get("duration") or 0
-            if dur and dur < 1800 and "kurzfilm" not in search_term.lower() and "short" not in search_term.lower():
-                continue
+    raw_q = (query or "").strip()
+    search_terms = []
 
-            raw_title = e.get("title") or "Movie"
-            uploader = e.get("uploader") or e.get("channel") or ""
-            uploader_lower = uploader.lower()
-            desc = e.get("description") or ""
-
-            full_text = f"{raw_title} {uploader} {desc}".lower()
-            if any(bad in full_text for bad in ILLEGAL_PIRACY_BLACKLIST):
-                continue
-
-            if channel_preset != "all" and channel_preset in yt_channels_map:
-                aliases = yt_channels_map[channel_preset][1]
-                if not any(ch in uploader_lower for ch in aliases):
-                    continue
+    if channel_preset != "all" and channel_preset in yt_channels_map:
+        chan_label = yt_channels_map[channel_preset][0]
+        if raw_q and chan_label.lower() not in raw_q.lower():
+            search_terms.append((f"{chan_label} {raw_q}", limit * 2))
+        elif raw_q:
+            search_terms.append((raw_q, limit * 2))
+        else:
+            search_terms.append((f"{chan_label} {reg_cfg['yt_suffix']}", limit * 2))
+    else:
+        chan_labels = [lbl for _k, (lbl, _al) in yt_channels_map.items()]
+        if raw_q:
+            if not any(w in raw_q.lower() for w in ("film", "ganzer", "movie", "cinema", "complet", "completo", "película", "pelicula", "filme")):
+                base_q = f"{raw_q} {reg_cfg['yt_suffix']}"
             else:
-                if not any(allowed in uploader_lower for allowed in allowed_uploaders_region):
-                    continue
+                base_q = raw_q
+            search_terms.append((base_q, limit))
+            for ch_lbl in chan_labels[:3]:
+                if ch_lbl.lower() not in raw_q.lower():
+                    search_terms.append((f"{ch_lbl} {raw_q}", 12))
+        else:
+            for ch_lbl in chan_labels[:4]:
+                search_terms.append((f"{ch_lbl} {reg_cfg['yt_suffix']}", 12))
 
-            clean_title = clean_movie_display_title(raw_title, desc)
-            if not clean_title:
-                clean_title = raw_title
+    raw_entries = []
+    if len(search_terms) == 1:
+        raw_entries = _run_ytsearch_single(search_terms[0][0], search_terms[0][1])
+    else:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            futs = [pool.submit(_run_ytsearch_single, st, cnt) for st, cnt in search_terms]
+            for f in futs:
+                try:
+                    raw_entries.extend(f.result())
+                except Exception:
+                    pass
 
-            y_id = e.get("id") or ""
-            thumb = e.get("thumbnail") or ("https" + f"://i.ytimg.com/vi/{y_id}/hqdefault.jpg" if y_id else "")
-            v_url = e.get("url") or ""
-            if not v_url or not v_url.startswith("http"):
-                v_url = ("https" + f"://www.youtube.com/watch?v={y_id}") if y_id else ""
-            elif "watch?v=" not in v_url and y_id:
-                v_url = "https" + f"://www.youtube.com/watch?v={y_id}"
+    items = []
+    seen_ids = set()
+    for e in raw_entries:
+        if not e:
+            continue
+        dur = e.get("duration") or 0
+        if dur and dur < 1800 and "kurzfilm" not in raw_q.lower() and "short" not in raw_q.lower():
+            continue
 
-            year = extract_movie_production_year(clean_title, desc)
+        raw_title = e.get("title") or "Movie"
+        uploader = e.get("uploader") or e.get("channel") or ""
+        uploader_lower = uploader.lower()
+        desc = e.get("description") or ""
 
-            items.append({
-                "id": y_id or make_entry_id(f"yt_{clean_title}"),
-                "title": clean_title,
-                "raw_title": raw_title,
-                "channel": uploader or "Official Distributor",
-                "year": year,
-                "duration": dur,
-                "thumbnail": thumb,
-                "url": v_url,
-                "description": desc,
-                "source": "youtube"
-            })
-            if len(items) >= limit:
-                break
-        return items
-    except Exception as err:
-        print(f"[YouTube Query Error] {err}")
-        return []
+        full_text = f"{raw_title} {uploader} {desc}".lower()
+        if any(bad in full_text for bad in ILLEGAL_PIRACY_BLACKLIST):
+            continue
+
+        if channel_preset != "all" and channel_preset in yt_channels_map:
+            aliases = yt_channels_map[channel_preset][1]
+            if not any(ch in uploader_lower for ch in aliases):
+                continue
+        else:
+            if not any(allowed in uploader_lower for allowed in allowed_uploaders_region):
+                continue
+
+        y_id = e.get("id") or ""
+        dedup_key = y_id or raw_title.lower()
+        if dedup_key in seen_ids:
+            continue
+        seen_ids.add(dedup_key)
+
+        clean_title = clean_movie_display_title(raw_title, desc)
+        if not clean_title:
+            clean_title = raw_title
+
+        thumb = e.get("thumbnail") or ("https" + f"://i.ytimg.com/vi/{y_id}/hqdefault.jpg" if y_id else "")
+        v_url = e.get("url") or ""
+        if not v_url or not v_url.startswith("http"):
+            v_url = ("https" + f"://www.youtube.com/watch?v={y_id}") if y_id else ""
+        elif "watch?v=" not in v_url and y_id:
+            v_url = "https" + f"://www.youtube.com/watch?v={y_id}"
+
+        year = extract_movie_production_year(clean_title, desc)
+
+        items.append({
+            "id": y_id or make_entry_id(f"yt_{clean_title}"),
+            "title": clean_title,
+            "raw_title": raw_title,
+            "channel": uploader or "Official Distributor",
+            "year": year,
+            "duration": dur,
+            "thumbnail": thumb,
+            "url": v_url,
+            "description": desc,
+            "source": "youtube"
+        })
+        if len(items) >= limit:
+            break
+    return items
 
 
 def query_archive_org(query: str, limit: int = 24) -> List[dict]:
@@ -2183,7 +2392,7 @@ def run_cleanup_dead_links():
                 break
 
             title = entry.get("title") or entry.get("show") or "Stream"
-            progress_state["current"] = f"Prüfe: {title} ({idx}/{len(strm_entries)})"
+            progress_state["current"] = f"{t('prog_checking_item', get_lang())} {title} ({idx}/{len(strm_entries)})"
             progress_state["done"] = idx
             progress_state["percent"] = int((idx / len(strm_entries)) * 100)
 
@@ -2533,8 +2742,9 @@ def import_mediathek_items(
 
 def run_ytdlp_with_progress(cmd: list, eid: str, title: str) -> bool:
     """
-    Fuehrt yt-dlp aus und liest stdout zeilenweise fuer Live-Prozent, Geschwindigkeit und MB.
+    Executes yt-dlp and streams stdout line-by-line for live progress and error capture.
     """
+    last_err = ""
     try:
         proc = subprocess.Popen(
             cmd,
@@ -2552,6 +2762,9 @@ def run_ytdlp_with_progress(cmd: list, eid: str, title: str) -> bool:
             if cancel_requested.is_set():
                 proc.terminate()
                 return False
+            sline = line.strip()
+            if "ERROR:" in sline:
+                last_err = sline.split("ERROR:", 1)[-1].strip()[:140]
             m = pct_regex.search(line)
             if m:
                 try:
@@ -2569,9 +2782,19 @@ def run_ytdlp_with_progress(cmd: list, eid: str, title: str) -> bool:
             if proc in active_procs:
                 active_procs.remove(proc)
 
-        return proc.returncode == 0
+        if proc.returncode != 0:
+            err_msg = last_err or f"yt-dlp exit {proc.returncode}"
+            print(f"[yt-dlp Download Error] {title}: {err_msg}")
+            with downloads_lock:
+                if eid in active_downloads:
+                    active_downloads[eid]["error"] = err_msg
+            return False
+        return True
     except Exception as e:
         print(f"[yt-dlp Progress Error] {title}: {e}")
+        with downloads_lock:
+            if eid in active_downloads:
+                active_downloads[eid]["error"] = str(e)[:140]
         return False
 
 
@@ -2634,20 +2857,48 @@ def download_single_entry_mp4(entry: dict) -> bool:
                 print(f"[Live-Query URL Fallback Error] {q_err}")
 
         page_url = entry.get("page_url") or entry.get("direct_url") or ""
-        if page_url and ("youtube.com" in page_url or "youtu.be" in page_url or "archive.org" in page_url):
+        is_yt_or_arch = bool(page_url and ("youtube.com" in page_url or "youtu.be" in page_url or "archive.org" in page_url))
+        is_eu_web_page = bool(page_url and any(d in page_url for d in ("arte.tv", "rtve.es", "tv.nrk.no", "raiplay.it", "france.tv", "rtp.pt")) and ".mp4" not in page_url.lower() and ".m3u8" not in page_url.lower())
+        if is_yt_or_arch or is_eu_web_page:
             try:
-                dl_cmd = [
-                    "yt-dlp",
-                    "--newline",
-                    "--no-warnings",
-                    "--no-check-certificates",
-                    "--user-agent", USER_AGENT,
-                    "-f", "bestvideo[height<=1080]+bestaudio/best[height<=1080]/best",
-                    "--merge-output-format", "mp4",
-                    "-o", str(mp4_file),
-                    page_url
-                ]
-                ok_yt = run_ytdlp_with_progress(dl_cmd, eid, title)
+                mp4_file.parent.mkdir(parents=True, exist_ok=True)
+                attempts = []
+                if "youtube.com" in page_url or "youtu.be" in page_url:
+                    attempts = [
+                        [
+                            "yt-dlp", "--newline", "--no-warnings", "--no-check-certificates",
+                            "--extractor-args", "youtube:player_client=android,tv,web",
+                            "-f", "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best[ext=mp4]/best",
+                            "--merge-output-format", "mp4",
+                            "-o", str(mp4_file), page_url
+                        ],
+                        [
+                            "yt-dlp", "--newline", "--no-warnings", "--no-check-certificates",
+                            "--extractor-args", "youtube:player_client=tv,ios,mweb",
+                            "-f", "best[ext=mp4]/best",
+                            "-o", str(mp4_file), page_url
+                        ],
+                    ]
+                else:
+                    attempts = [
+                        [
+                            "yt-dlp", "--newline", "--no-warnings", "--no-check-certificates",
+                            "--user-agent", USER_AGENT,
+                            "-f", "bestvideo[height<=1080]+bestaudio/best[height<=1080]/best",
+                            "--merge-output-format", "mp4",
+                            "-o", str(mp4_file), page_url
+                        ]
+                    ]
+
+                ok_yt = False
+                for cmd_try in attempts:
+                    if cancel_requested.is_set():
+                        break
+                    ok_yt = run_ytdlp_with_progress(cmd_try, eid, title)
+                    if ok_yt and mp4_file.exists() and mp4_file.stat().st_size > 10000:
+                        break
+                    ok_yt = False
+
                 if ok_yt and mp4_file.exists() and mp4_file.stat().st_size > 10000:
                     base.with_suffix(".strm").unlink(missing_ok=True)
                     entry["mode"] = "mp4"
@@ -2660,6 +2911,7 @@ def download_single_entry_mp4(entry: dict) -> bool:
                     with downloads_lock:
                         active_downloads[eid]["percent"] = 100
                         active_downloads[eid]["status"] = "finished"
+                        active_downloads[eid].pop("error", None)
                     trigger_media_servers_refresh(load_config())
                     return True
                 else:
@@ -2670,6 +2922,7 @@ def download_single_entry_mp4(entry: dict) -> bool:
                 print(f"[yt-dlp Download Error] {dl_y_err}")
                 with downloads_lock:
                     active_downloads[eid]["status"] = "failed"
+                    active_downloads[eid]["error"] = str(dl_y_err)[:140]
                 return False
 
         if not url:
@@ -2911,7 +3164,7 @@ def run_show_fetch_all(show_name: str, channel: str = "", category: str = "Serie
         "percent": 0,
         "done": 0,
         "total": 1,
-        "current": f"Suche alle Folgen: {show_name}",
+        "current": f"{t('prog_fetching_all', get_lang())} {show_name}",
         "last_msg": ""
     })
     try:
@@ -2928,9 +3181,9 @@ def run_show_fetch_all(show_name: str, channel: str = "", category: str = "Serie
                 is_movie=False,
                 provider="Mediathek"
             )
-            progress_state["last_msg"] = f"Vervollständigung abgeschlossen: {show_name} ({len(matching)} Beiträge)"
+            progress_state["last_msg"] = f"{t('prog_fetch_done', get_lang())} {show_name} ({len(matching)})"
         else:
-            progress_state["last_msg"] = f"Keine Treffer für: {show_name}"
+            progress_state["last_msg"] = f"{t('prog_no_hits_for', get_lang())} {show_name}"
     except Exception as e:
         progress_state["last_msg"] = f"Error: {e}"
     finally:
@@ -3057,7 +3310,7 @@ def run_catalog_sync():
 
     trigger_media_servers_refresh(cfg)
     if not cancel_requested.is_set():
-        progress_state["last_msg"] = f"OK: Mediathek-Sync ({cat_mode.upper()})"
+        progress_state["last_msg"] = f"{t('prog_sync_ok', get_lang())} ({cat_mode.upper()})"
     progress_state["active"] = False
 
 
@@ -3180,7 +3433,7 @@ def api_upgrade_single(entry_id: str):
 def api_delete_entries_batch(payload: dict):
     entry_ids = payload.get("entry_ids", [])
     if not entry_ids:
-        return {"ok": False, "msg": "Keine Folgen ausgewählt."}
+        return {"ok": False, "msg": t("api_no_eps", get_lang())}
     deleted = 0
     for eid in entry_ids:
         try:
@@ -3235,10 +3488,10 @@ def api_test_plex(url: Optional[str] = None, token: Optional[str] = None):
         if cfg.get("plex_token"):
             r_auth = plex_request("GET", "/library/sections", cfg)
             if r_auth.status_code == 401:
-                return {"ok": False, "msg": "Plex erreichbar, aber X-Plex-Token ist ungültig (401)."}
+                return {"ok": False, "msg": t("api_plex_401", get_lang())}
         return {"ok": True, "msg": "Plex Server erfolgreich verbunden!"}
     except Exception as e:
-        return {"ok": False, "msg": f"Plex Verbindung fehlgeschlagen: {e}"}
+        return {"ok": False, "msg": f"{t('api_plex_fail', get_lang())} {e}"}
 
 
 @app.post("/catalog/sync")
@@ -3364,7 +3617,7 @@ def run_delete_entry_task(entry_id: str):
         "percent": 25,
         "done": 0,
         "total": 1,
-        "current": "Lösche Beitrag von Festplatte...",
+        "current": t("prog_del_entry", get_lang()),
         "last_msg": ""
     })
     try:
@@ -3408,7 +3661,7 @@ def run_delete_entry_task(entry_id: str):
             cleanup_inactive_subscriptions(check_mediathek=False)
             trigger_media_servers_refresh(load_config())
             progress_state["percent"] = 100
-            progress_state["last_msg"] = f"Beitrag '{title}' erfolgreich von Festplatte gelöscht."
+            progress_state["last_msg"] = t("prog_del_entry_done", get_lang())
         else:
             progress_state["last_msg"] = "Eintrag nicht mehr in der Datenbank vorhanden."
     except Exception as e:
@@ -3423,7 +3676,7 @@ def run_delete_show_task(show_name: str, direct_dir: str = ""):
         "percent": 15,
         "done": 0,
         "total": 1,
-        "current": f"Lösche Sendung: {show_name}...",
+        "current": f"{t('prog_del_show', get_lang())} {show_name}...",
         "last_msg": ""
     })
     try:
@@ -3505,7 +3758,7 @@ def run_delete_show_task(show_name: str, direct_dir: str = ""):
         cleanup_inactive_subscriptions(check_mediathek=False)
         trigger_media_servers_refresh(cfg)
         progress_state["percent"] = 100
-        progress_state["last_msg"] = f"Sendung '{show_name}' und alle Dateien wurden vollständig gelöscht."
+        progress_state["last_msg"] = f"{show_name}: {t('prog_del_show_done', get_lang())}"
     except Exception as e:
         progress_state["last_msg"] = f"Fehler beim Löschen der Sendung: {e}"
     finally:
@@ -3531,7 +3784,7 @@ def run_delete_batch_shows_task(show_names: List[str]):
             progress_state["percent"] = int((idx / len(show_names)) * 100)
             run_delete_show_task(s_name)
             deleted_count += 1
-        progress_state["last_msg"] = f"{deleted_count} Sendungen erfolgreich gelöscht."
+        progress_state["last_msg"] = f"{deleted_count} {t('prog_del_batch_done', get_lang())}"
     except Exception as e:
         progress_state["last_msg"] = f"Fehler beim Sammellöschen: {e}"
     finally:
@@ -3544,7 +3797,7 @@ def export_file_hardlink(src: Path, dst: Path) -> dict:
         return {"ok": True, "msg": f"Bereits im Export-Ordner vorhanden: {dst.name}"}
     try:
         os.link(src, dst)
-        return {"ok": True, "msg": f"Hardlink erstellt: {dst.name} (0 MB zusätzlicher Speicher)"}
+        return {"ok": True, "msg": f"{t('api_hl_ok', get_lang())} {dst.name}"}
     except OSError as e:
         # Cross-device link fallback (EXDEV) -> Symlink
         try:
@@ -3572,7 +3825,7 @@ def api_delete_entry(entry_id: str):
 def api_delete_shows_batch(payload: dict):
     show_names = payload.get("shows", [])
     if not show_names:
-        return {"ok": False, "msg": "Keine Sendungen ausgewählt."}
+        return {"ok": False, "msg": t("api_no_shows", get_lang())}
     threading.Thread(target=run_delete_batch_shows_task, args=(show_names,), daemon=True).start()
     return {"ok": True, "msg": f"Löschung von {len(show_names)} Sendungen gestartet."}
 
@@ -3656,11 +3909,11 @@ def api_import_discover(payload: dict):
                     if entry.get("title") == clean_title_no_year and entry.get("category") == "Filme":
                         download_executor.submit(download_single_entry_mp4, entry)
                         break
-                return {"ok": True, "msg": f"Download für '{title}' mit Live-Fortschritt gestartet!"}
+                return {"ok": True, "msg": f"{title}: {t('api_dl_started', get_lang())}"}
 
             return {"ok": True, "msg": f"'{title}' erfolgreich als 0-MB-STRM in die Filmsammlung importiert!"}
         except Exception as e:
-            return {"ok": False, "msg": f"Import-Fehler: {e}"}
+            return {"ok": False, "msg": f"{t('api_import_err', get_lang())} {e}"}
 
     # 2. YouTube oder Archive.org Film
     clean_title_no_year = re.sub(r'\s*\(\d{4}\)$', '', title).strip()
@@ -3730,7 +3983,7 @@ def api_import_discover(payload: dict):
         state["entries"][entry_id] = entry
         save_state(state)
         download_executor.submit(download_single_entry_mp4, entry)
-        return {"ok": True, "msg": f"Download für '{clean_title_no_year}' gestartet!"}
+        return {"ok": True, "msg": f"{clean_title_no_year}: {t('api_dl_started', get_lang())}"}
 
 
 @app.post("/api/export-hardlink")
@@ -3777,7 +4030,7 @@ def api_export_hardlink(payload: dict):
                 if res["ok"]:
                     export_companion_files(src, dst_file)
                 return res
-        return {"ok": False, "msg": "MP4-Datei nicht auf Festplatte gefunden."}
+        return {"ok": False, "msg": t("api_mp4_missing", get_lang())}
 
     elif show_name:
         clean_target = re.sub(r"\s*\([^\)]+\)$", "", show_name).strip().lower()
@@ -3818,9 +4071,9 @@ def api_export_hardlink(payload: dict):
         if count > 0:
             label = "Spielfilme (in eigene Filmordner)" if is_all_movies else f"Folgen von '{show_name}'"
             return {"ok": True, "msg": f"{count} {label} per Hardlink nach {export_root.name} exportiert."}
-        return {"ok": False, "msg": "Keine heruntergeladenen MP4-Dateien gefunden."}
+        return {"ok": False, "msg": t("api_no_mp4s", get_lang())}
 
-    return {"ok": False, "msg": "Ungültige Anfrage."}
+    return {"ok": False, "msg": t("api_invalid_req", get_lang())}
 
 
 @app.post("/api/search-history/remove")
@@ -3865,7 +4118,7 @@ def delete_sub_with_files(sub_id: str):
 def route_cleanup_inactive_subs():
     reconcile_state_with_disk()
     removed = cleanup_inactive_subscriptions(check_mediathek=False)
-    progress_state["last_msg"] = f"{removed} inaktive Abonnements entfernt."
+    progress_state["last_msg"] = f"{removed} {t('prog_subs_cleaned', get_lang())}"
     return RedirectResponse("/?tab=library", status_code=303)
 
 
@@ -3875,7 +4128,7 @@ def route_clear_all_subs():
     count = len(state.get("subscriptions", {}))
     state["subscriptions"] = {}
     save_state(state)
-    progress_state["last_msg"] = f"Alle {count} Abonnements wurden gekündigt."
+    progress_state["last_msg"] = t("prog_subs_cleared", get_lang())
     return RedirectResponse("/?tab=library", status_code=303)
 
 
@@ -3886,7 +4139,7 @@ def delete_sub(sub_id: str):
         sub_name = state["subscriptions"][sub_id].get("show", "Sendung")
         del state["subscriptions"][sub_id]
         save_state(state)
-        progress_state["last_msg"] = f"Abonnement für '{sub_name}' gekündigt (Dateien auf Festplatte bleiben erhalten)."
+        progress_state["last_msg"] = f"{sub_name}: {t('prog_sub_canceled', get_lang())}"
     return RedirectResponse("/?tab=library", status_code=303)
 
 
@@ -3897,7 +4150,7 @@ def pause_sub(sub_id: str):
         state["subscriptions"][sub_id]["status"] = "paused"
         sub_name = state["subscriptions"][sub_id].get("show", "Sendung")
         save_state(state)
-        progress_state["last_msg"] = f"Abo für '{sub_name}' angehalten. Es werden keine neuen Folgen geladen."
+        progress_state["last_msg"] = f"{sub_name}: {t('prog_sub_paused', get_lang())}"
     return RedirectResponse("/?tab=library", status_code=303)
 
 
@@ -3908,12 +4161,12 @@ def resume_sub(sub_id: str):
         state["subscriptions"][sub_id]["status"] = "active"
         sub_name = state["subscriptions"][sub_id].get("show", "Sendung")
         save_state(state)
-        progress_state["last_msg"] = f"Abo für '{sub_name}' wieder aktiviert!"
+        progress_state["last_msg"] = f"{sub_name}: {t('prog_sub_resumed', get_lang())}"
     return RedirectResponse("/?tab=library", status_code=303)
 
 
 @app.get("/", response_class=HTMLResponse)
-def index(request: Request = None, tab: str = "discover", q: str = "", channel: str = "", source: str = "youtube", preset: str = "all", genre: str = "all", region: str = "", arte_lang: str = "en"):
+def index(request: Request = None, tab: str = "discover", q: str = "", channel: str = "", source: str = "youtube", preset: str = "all", genre: str = "all", region: str = "", arte_lang: str = "en", refresh: int = 0):
     cfg = load_config()
     lang = get_lang(cfg)
     if not region or region not in EUROPEAN_REGIONS:
@@ -3928,9 +4181,11 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
                 cfg["base_url"] = detected
                 save_config(cfg)
 
-    if tab == "library":
+    global _last_library_reconcile_ts
+    if tab == "library" and (refresh or (time.time() - _last_library_reconcile_ts) > 60):
         reconcile_state_with_disk()
         cleanup_inactive_subscriptions(check_mediathek=False)
+        _last_library_reconcile_ts = time.time()
 
     state = load_state()
     entries = list(state.get("entries", {}).values())
@@ -3938,14 +4193,14 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
 
     shows_map: Dict[str, dict] = {}
     for e in entries:
-        raw_show = e.get("show") or "Unbekannt"
+        raw_show = e.get("show") or t("lib_unknown", lang)
         clean_show_title = re.sub(r"\s*\([^\)]+\)$", "", raw_show).strip() or raw_show.strip()
         prov = e.get("provider") or "Mediathek"
         is_mov = bool(e.get("is_movie") or e.get("category") == "Filme")
 
         if is_mov:
             show_key = f"{prov.lower()}__movies__"
-            title_display = "🎬 Spielfilme"
+            title_display = "🎬 " + t("lib_movies_group", lang)
             channel_display = "Filme"
             cat_display = "Filme"
         else:
@@ -4037,6 +4292,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
     # --- TAB: DISCOVER ITEMS ---
     discover_items = []
     discover_title = ""
+    discover_from_cache = False
     discover_cards_html = ""
     reg_info = EUROPEAN_REGIONS.get(region, EUROPEAN_REGIONS["dach"])
     if tab == "discover":
@@ -4067,7 +4323,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
             chan_label = chan_prefix if chan_prefix else t("all_channels", lang)
             genre_label = f" • {genre.capitalize()}" if genre != "all" else ""
             discover_title = f"YouTube ({reg_info['label']} • {chan_label}{genre_label})"
-            discover_items = query_youtube_films(query_to_run, limit=28, channel_preset=preset, region=region)
+            discover_items, discover_from_cache = get_cached_discover(("yt", region, preset, genre, q.strip().lower()), lambda: query_youtube_films(query_to_run, limit=28, channel_preset=preset, region=region), force_refresh=bool(refresh))
 
         elif source == "archive":
             genre_archive = {
@@ -4083,7 +4339,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
             }
             query_to_run = q.strip() if q.strip() else genre_archive.get(genre if genre != "all" else preset, "feature_films")
             discover_title = "Archive.org (Public Domain)"
-            discover_items = query_archive_org(query_to_run, limit=28)
+            discover_items, discover_from_cache = get_cached_discover(("arch", preset, genre, q.strip().lower()), lambda: query_archive_org(query_to_run, limit=28), force_refresh=bool(refresh))
 
         else:
             genre_oerr = {
@@ -4099,7 +4355,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
             target_key = genre if genre != "all" else "all"
             query_to_run = q.strip() if q.strip() else genre_oerr.get(target_key, reg_info["default_oerr_query"])
             discover_title = f"{reg_info['label']}: {query_to_run}"
-            discover_items = query_european_broadcaster(region, query_to_run, limit=28, arte_lang=arte_lang)
+            discover_items, discover_from_cache = get_cached_discover(("eu", region, arte_lang, genre, q.strip().lower()), lambda: query_european_broadcaster(region, query_to_run, limit=28, arte_lang=arte_lang), force_refresh=bool(refresh))
 
         if not discover_items:
             discover_cards_html = f"<div class='card' style='grid-column: 1 / -1; padding: 28px; text-align: center; color: #94a3b8;'>{html.escape(t('no_results_disc', lang))}</div>"
@@ -4168,11 +4424,11 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
                 } for h in eu_hits]
             grouped: Dict[tuple, List[dict]] = {}
             for r in raw:
-                key = (r.get("topic") or "Unbekannt", r.get("channel") or "")
+                key = (r.get("topic") or t("lib_unknown", lang), r.get("channel") or "")
                 grouped.setdefault(key, []).append(r)
 
             if not grouped:
-                search_html = "<div class='card'>Keine Treffer gefunden.</div>"
+                search_html = f"<div class='card'>{html.escape(t('no_hits', lang))}</div>"
             else:
                 for (topic, chan), items in grouped.items():
                     norm_topic = clean_display_title(topic, topic)
@@ -4195,7 +4451,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
                     if dur_min > 0:
                         meta_parts.append(f"⏱️ {dur_min} Min.")
                     if latest_title and latest_title != topic:
-                        meta_parts.append(f"Aktuell: <em>{html.escape(latest_title)}</em>")
+                        meta_parts.append(f"{html.escape(t('search_latest', lang))} <em>{html.escape(latest_title)}</em>")
                     meta_line = " &nbsp;|&nbsp; ".join(meta_parts)
                     is_film_cand = (topic.lower() in ("filme", "spielfilme", "film", "kino", "fernsehfilm", "filme im ersten", "zdf spielfilm") or any((it.get("duration") or 0) > 3900 for it in items))
                     sel_cat_filme = 'selected' if is_film_cand else ''
@@ -4217,9 +4473,9 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
 
                     preview_html = f"""
                     <details style="margin-top:8px;">
-                      <summary class="muted" style="cursor:pointer; font-size:0.84rem;">Beiträge in dieser Sendung anzeigen ({len(items_sorted)}) ▾</summary>
+                      <summary class="muted" style="cursor:pointer; font-size:0.84rem;">{html.escape(t("search_show_eps", lang))} ({len(items_sorted)}) ▾</summary>
                       <table style="margin-top:6px; width:100%; font-size:0.85rem;">
-                        <thead><tr><th>Titel</th><th>Dauer</th><th>Datum</th></tr></thead>
+                        <thead><tr><th>{html.escape(t("th_title", lang))}</th><th>{html.escape(t("th_duration", lang))}</th><th>{html.escape(t("th_date", lang))}</th></tr></thead>
                         <tbody>{ep_preview_rows}</tbody>
                       </table>
                     </details>
@@ -4231,13 +4487,13 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
                         <div>
                           <strong style="font-size:1.05rem;">{html.escape(norm_topic)}</strong>
                           <span class="badge">{html.escape(chan)}</span>
-                          <span class="badge ok">{len(items)} Beiträge</span>
+                          <span class="badge ok">{len(items)} {html.escape(t("lbl_items", lang))}</span>
                         </div>
                       </div>
                       {f'<div class="muted" style="font-size:0.85rem; margin-top:4px;">{meta_line}</div>' if meta_line else ''}
                       {f'<div style="font-size:0.88rem; color:#d1d5db; margin:8px 0; line-height:1.4;">{html.escape(desc)}</div>' if desc else ''}
                       {preview_html}
-                      <form method="post" action="/import" class="inline-form" style="margin-top:10px;" onsubmit="showInstantProgress('Starte Import...');">
+                      <form method="post" action="/import" class="inline-form" style="margin-top:10px;" onsubmit="showInstantProgress(UI.js_starting_import);">
                         <input type="hidden" name="return_tab" value="search">
                         <input type="hidden" name="search_q" value="{html.escape(q)}">
                         <input type="hidden" name="search_channel" value="{html.escape(channel)}">
@@ -4245,28 +4501,28 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
                         <input type="hidden" name="channel" value="{html.escape(chan)}">
                         <input type="hidden" name="raw_items" value="{html.escape(json.dumps(items))}">
                         <select name="category" onchange="const f = this.closest('form'); if (this.value==='Filme') {{ f.querySelector('input[name=is_movie]').checked = true; f.querySelector('input[name=subscribe]').checked = false; }}">
-                          <option value="Filme" {sel_cat_filme}>📁 Spielfilme (Filme)</option>
-                          <option value="Serien" {sel_cat_serien}>📁 Serien & Drama</option>
-                          <option value="Krimis">📁 Krimi & Spannung</option>
-                          <option value="Dokus & Wissen">📁 Dokus & Wissen</option>
-                          <option value="Nachrichten">📁 Nachrichten & Aktuelles</option>
-                          <option value="Regional">📁 Regional- & Lokalnachrichten</option>
-                          <option value="Talk & Satire">📁 Talk & Satire</option>
-                          <option value="Reportagen">📁 Reportagen & Investigativ</option>
-                          <option value="Magazine">📁 Magazine & Verbraucher</option>
-                          <option value="Kochen & Genuss">📁 Kochen & Genuss</option>
-                          <option value="Gesundheit">📁 Gesundheit & Medizin</option>
-                          <option value="Reise & Heimat">📁 Reise & Heimat</option>
-                          <option value="Kultur">📁 Kultur & Musik</option>
-                          <option value="Kinder">📁 Kinder & Familie</option>
-                          <option value="Sport">📁 Sport & Highlights</option>
+                          <option value="Filme" {sel_cat_filme}>📁 {html.escape(t("cat_opt_filme", lang))}</option>
+                          <option value="Serien" {sel_cat_serien}>📁 {html.escape(t("cat_opt_serien", lang))}</option>
+                          <option value="Krimis">📁 {html.escape(t("cat_opt_krimis", lang))}</option>
+                          <option value="Dokus & Wissen">📁 {html.escape(t("cat_opt_dokus", lang))}</option>
+                          <option value="Nachrichten">📁 {html.escape(t("cat_opt_news", lang))}</option>
+                          <option value="Regional">📁 {html.escape(t("cat_opt_regional", lang))}</option>
+                          <option value="Talk & Satire">📁 {html.escape(t("cat_opt_talk", lang))}</option>
+                          <option value="Reportagen">📁 {html.escape(t("cat_opt_report", lang))}</option>
+                          <option value="Magazine">📁 {html.escape(t("cat_opt_mag", lang))}</option>
+                          <option value="Kochen & Genuss">📁 {html.escape(t("cat_opt_cook", lang))}</option>
+                          <option value="Gesundheit">📁 {html.escape(t("cat_opt_health", lang))}</option>
+                          <option value="Reise & Heimat">📁 {html.escape(t("cat_opt_travel", lang))}</option>
+                          <option value="Kultur">📁 {html.escape(t("cat_opt_culture", lang))}</option>
+                          <option value="Kinder">📁 {html.escape(t("cat_opt_kids", lang))}</option>
+                          <option value="Sport">📁 {html.escape(t("cat_opt_sport", lang))}</option>
                         </select>
                         <select name="mode">
-                          <option value="strm">STRM (0 MB Stream)</option>
-                          <option value="mp4">MP4-Download (Offline)</option>
+                          <option value="strm">STRM (0 MB)</option>
+                          <option value="mp4">MP4</option>
                         </select>
-                        <label class="chk"><input type="checkbox" name="is_movie" {chk_is_movie}> Spielfilm</label>
-                        <label class="chk"><input type="checkbox" name="subscribe" {chk_subscribe}> Als Serie abonnieren</label>
+                        <label class="chk"><input type="checkbox" name="is_movie" {chk_is_movie}> {html.escape(t("lbl_is_movie", lang))}</label>
+                        <label class="chk"><input type="checkbox" name="subscribe" {chk_subscribe}> {html.escape(t("lbl_subscribe", lang))}</label>
                         <button type="submit" class="btn">{html.escape(t("btn_import", lang))}</button>
                       </form>
                     </div>
@@ -4281,7 +4537,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
         s_chan = s["channel"]
         s_cat = s.get("category", "Serien")
         is_movie_grp = s.get("is_movie_group", False)
-        item_label = "Filme" if is_movie_grp else "Folgen"
+        item_label = t("lbl_movies", lang) if is_movie_grp else t("lbl_episodes", lang)
         item_label_singular = "Film" if is_movie_grp else "Folge"
 
         if is_movie_grp:
@@ -4302,11 +4558,11 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
                 <input type="hidden" name="show_name" value="{html.escape(s_title)}">
                 <input type="hidden" name="channel" value="{html.escape(s_chan)}">
                 <input type="hidden" name="category" value="{html.escape(s_cat)}">
-                <button type="submit" class="btn-sm" style="background:#15803d;" title="Alle in der Mediathek verfügbaren Folgen dieser Sendung suchen und importieren">Alle Folgen laden</button>
+                <button type="submit" class="btn-sm" style="background:#15803d;" title="{html.escape(t("lib_fetch_all_title", lang))}">{html.escape(t("btn_fetch_all", lang))}</button>
             </form>
         ''' if not is_movie_grp else ""
 
-        dl_btn_label = f"Alle {item_label} als MP4 laden"
+        dl_btn_label = t("btn_dl_all_mp4", lang)
         download_all_btn = f'''
             <form method="post" action="/show/download-all" style="display:inline; margin-right:4px;">
                 <input type="hidden" name="show_name" value="{html.escape(s_title)}">
@@ -4317,10 +4573,10 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
         ep_rows = ""
         for ep in eps:
             is_mp4 = (ep.get("mode") == "mp4")
-            ep_mode = '<span class="badge ok" style="background:#065f46; color:#a7f3d0; font-weight:600; padding:3px 8px;">💾 Download (MP4 / Offline)</span>' if is_mp4 else '<span class="badge" style="background:#1e3a8a; color:#bfdbfe; font-weight:500; padding:3px 8px;">🌐 Stream (STRM / 0 MB)</span>'
-            up_btn = f'''<button type="button" class="btn-sm" id="btn-dl-{ep['id']}" style="background:#2563eb; padding:3px 8px;" onclick="triggerSingleDownload(\'{ep['id']}\', \'{html.escape(ep.get('title') or '')}\')">⬇️ Als MP4 laden</button>''' if not is_mp4 else ""
-            export_btn = f'''<button type="button" class="btn-sm" style="background:#059669; padding:3px 8px; font-size:0.78rem;" onclick="exportSingleHardlink(\'{ep['id']}\', \'{html.escape(ep.get('title') or '')}\')" title="Hardlink in Export-Ordner erstellen (0 MB Speicherplatz)">🔗 Exportieren</button>''' if is_mp4 else ""
-            del_btn = f'''<button type="button" class="btn-danger-sm" onclick="deleteSingleEpisode(event, \'{ep['id']}\')" title="Diesen {item_label_singular} von der Festplatte löschen">🗑️ Löschen</button>'''
+            ep_mode = '<span class="badge ok" style="background:#065f46; color:#a7f3d0; font-weight:600; padding:3px 8px;">{html.escape(t("lib_dl_badge", lang))}</span>' if is_mp4 else '<span class="badge" style="background:#1e3a8a; color:#bfdbfe; font-weight:500; padding:3px 8px;">{html.escape(t("lib_stream_badge", lang))}</span>'
+            up_btn = f'''<button type="button" class="btn-sm" id="btn-dl-{ep['id']}" style="background:#2563eb; padding:3px 8px;" onclick="triggerSingleDownload(\'{ep['id']}\', \'{html.escape(ep.get('title') or '')}\')">⬇️ {html.escape(t("btn_dl_mp4", lang))}</button>''' if not is_mp4 else ""
+            export_btn = f'''<button type="button" class="btn-sm" style="background:#059669; padding:3px 8px; font-size:0.78rem;" onclick="exportSingleHardlink(\'{ep['id']}\', \'{html.escape(ep.get('title') or '')}\')" title="Hardlink in Export-Ordner erstellen (0 MB Speicherplatz)">🔗 {html.escape(t("btn_export", lang))}</button>''' if is_mp4 else ""
+            del_btn = f'''<button type="button" class="btn-danger-sm" onclick="deleteSingleEpisode(event, \'{ep['id']}\')" title="Diesen {item_label_singular} von der Festplatte löschen">🗑️ {html.escape(t("btn_delete", lang))}</button>'''
             date_col = f"{html.escape(ep.get('channel') or '')} • {html.escape(ep.get('aired') or '-')}" if is_movie_grp else html.escape(ep.get('aired') or '-')
             ep_rows += f'''
                 <tr id="ep-row-{ep['id']}">
@@ -4344,17 +4600,17 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
                 show_folder_path = str(p_par.parent if p_par.name.startswith("Season ") else p_par)
 
         card_mode = "both" if (s["has_strm"] and s["has_mp4"]) else ("mp4" if s["has_mp4"] else "strm")
-        export_label = f"🔗 Alle {item_label} exportieren"
+        export_label = f"🔗 {t('btn_export_all', lang)}"
         export_show_btn = f'''
             <button type="button" class="btn-sm" style="background:#059669; padding:5px 9px;" onclick="exportShowHardlink(\'{html.escape(s_title)}\')" title="{export_label}">{export_label}</button>
         ''' if s["has_mp4"] else ""
 
-        del_show_title = f"🗑️ Alle {item_label} löschen" if is_movie_grp else "🗑️ Sendung & alle Dateien löschen"
+        del_show_title = ("🗑️ " + t("lib_del_all_movies", lang)) if is_movie_grp else ("🗑️ " + t("lib_del_show_files", lang))
         card_border_style = 'border-left: 4px solid #f59e0b;' if is_movie_grp else ''
 
         prov_tag = s["provider"].lower()
         sub_tag = 'true' if s.get('has_sub') else 'false'
-        sub_badge = '<span class="badge" style="background:#78350f; color:#fde68a; font-weight:600;">🔔 Abonniert</span>' if s.get('has_sub') else ''
+        sub_badge = '<span class="badge" style="background:#78350f; color:#fde68a; font-weight:600;">🔔 {html.escape(t("lbl_subscribed", lang))}</span>' if s.get('has_sub') else ''
 
         shows_cards_html += f'''
         <div class="card show-card" data-mode="{card_mode}" data-provider="{prov_tag}" data-movie="{'true' if is_movie_grp else 'false'}" data-sub="{sub_tag}" style="margin-bottom:12px; {card_border_style}">
@@ -4375,20 +4631,20 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
                 </div>
             </div>
             <details style="margin-top:8px;" class="show-ep-details">
-                <summary class="muted" style="cursor:pointer; font-size:0.85rem; font-weight:500;">{item_label} anzeigen ({len(eps)}) ▾</summary>
+                <summary class="muted" style="cursor:pointer; font-size:0.85rem; font-weight:500;">{html.escape(t("lbl_show_items", lang))} ({len(eps)}) ▾</summary>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin:8px 0 4px 0; background:#161922; padding:6px 10px; border-radius:5px;">
                     <label class="chk" style="font-size:0.82rem; cursor:pointer;">
-                        <input type="checkbox" class="select-all-eps-cb" onchange="toggleSelectAllEpisodes(this)"> Alle {item_label} auswählen
+                        <input type="checkbox" class="select-all-eps-cb" onchange="toggleSelectAllEpisodes(this)"> {html.escape(t("lbl_select_all", lang))}
                     </label>
-                    <button type="button" class="btn-danger-sm ep-batch-delete-btn" style="display:none; font-weight:600; padding:4px 10px;" onclick="batchDeleteSelectedEpisodes(this)">🗑️ Ausgewählte {item_label} löschen</button>
+                    <button type="button" class="btn-danger-sm ep-batch-delete-btn" style="display:none; font-weight:600; padding:4px 10px;" onclick="batchDeleteSelectedEpisodes(this)">🗑️ {html.escape(t("delete_selected", lang))}</button>
                 </div>
                 <table style="margin-top:4px; width:100%;">
                     <thead>
                         <tr>
                             <th style="width:24px;"></th>
-                            <th>Titel</th>
-                            <th>Modus</th>
-                            <th>{'Sender / Datum' if is_movie_grp else 'Datum'}</th>
+                            <th>{html.escape(t("th_title", lang))}</th>
+                            <th>{html.escape(t("th_mode", lang))}</th>
+                            <th>{html.escape(t("th_chan_date", lang) if is_movie_grp else t("th_date", lang))}</th>
                             <th style="text-align:right;">Aktion</th>
                         </tr>
                     </thead>
@@ -4405,8 +4661,8 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
         show_obj = shows_map.get(k)
         ep_c = len(show_obj["episodes"]) if show_obj else 0
         if ep_c > 0:
-            return f'<span class="badge ok">{ep_c} Folgen</span>'
-        return '<span class="badge" style="background:#7f1d1d; color:#fca5a5;">Inaktiv (0 Folgen)</span>'
+            return f'<span class="badge ok">{ep_c} {html.escape(t("lbl_episodes", lang))}</span>'
+        return '<span class="badge" style="background:#7f1d1d; color:#fca5a5;">{html.escape(t("lib_inactive_sub", lang))}</span>'
 
     active_subs = [s for s in subs if s.get("status") != "paused"]
     paused_subs = [s for s in subs if s.get("status") == "paused"]
@@ -4418,15 +4674,15 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
             <td>{get_sub_status(s)}</td>
             <td>{html.escape(s.get('mode','strm').upper())}</td>
             <td style="text-align:right;">
-                <form method="post" action="/sub/pause/{s['id']}" style="display:inline;" onsubmit="showInstantProgress('Pausiere Abo...');">
-                    <button type="submit" class="btn-sm" style="background:#d97706; color:#fff; font-weight:500;" title="Pausiert das Abo. Bestehende Dateien bleiben auf der Festplatte erhalten.">⏸️ Anhalten</button>
+                <form method="post" action="/sub/pause/{s['id']}" style="display:inline;" onsubmit="showInstantProgress(UI.js_pausing_sub);">
+                    <button type="submit" class="btn-sm" style="background:#d97706; color:#fff; font-weight:500;" title="{html.escape(t("lib_pause_title", lang))}">⏸️ {html.escape(t("btn_pause", lang))}</button>
                 </form>
-                <form method="post" action="/sub/delete-with-files/{s['id']}" style="display:inline; margin-left:4px;" onsubmit="if(confirm('Möchtest du das Abo kündigen UND alle vorhandenen Dateien dieser Sendung unwiderruflich von der Festplatte löschen?')){{showInstantProgress('Lösche Abo & Dateien...'); return true;}} return false;">
-                    <button type="submit" class="btn-danger-sm" style="background:#dc2626;" title="Beendet das Abo und löscht alle Dateien von der Festplatte">🗑️ Kündigen & Löschen</button>
+                <form method="post" action="/sub/delete-with-files/{s['id']}" style="display:inline; margin-left:4px;" onsubmit="if(confirm(UI.js_confirm_cancel_sub_files)){{showInstantProgress(UI.js_deleting_sub); return true;}} return false;">
+                    <button type="submit" class="btn-danger-sm" style="background:#dc2626;" title="{html.escape(t("lib_del_with_files_title", lang))}">🗑️ {html.escape(t("btn_cancel_del", lang))}</button>
                 </form>
-                <form method="post" action="/show/download-all" style="display:inline; margin-left:6px;" onsubmit="showInstantProgress('Starte MP4-Downloads...');">
+                <form method="post" action="/show/download-all" style="display:inline; margin-left:6px;" onsubmit="showInstantProgress(UI.js_starting_mp4);">
                     <input type="hidden" name="show_name" value="{html.escape(s['show'])}">
-                    <button type="submit" class="btn-sm" style="background:#2563eb;">Alle als MP4 laden</button>
+                    <button type="submit" class="btn-sm" style="background:#2563eb;">{html.escape(t("btn_dl_all_mp4", lang))}</button>
                 </form>
             </td>
         </tr>'''
@@ -4440,14 +4696,14 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
             <td>{get_sub_status(s)}</td>
             <td>{html.escape(s.get('mode','strm').upper())}</td>
             <td style="text-align:right;">
-                <form method="post" action="/sub/resume/{s['id']}" style="display:inline;" onsubmit="showInstantProgress('Aktiviere Abo wieder...');">
-                    <button type="submit" class="btn-sm" style="background:#15803d; color:#fff; font-weight:600;" title="Abo wieder aktivieren. Künftig werden wieder neue Folgen geladen.">▶️ Wieder aktivieren</button>
+                <form method="post" action="/sub/resume/{s['id']}" style="display:inline;" onsubmit="showInstantProgress(UI.js_resuming_sub);">
+                    <button type="submit" class="btn-sm" style="background:#15803d; color:#fff; font-weight:600;" title="{html.escape(t("lib_resume_title", lang))}">▶️ {html.escape(t("btn_resume", lang))}</button>
                 </form>
-                <form method="post" action="/sub/delete/{s['id']}" style="display:inline; margin-left:4px;" onsubmit="return confirm('Angehaltenes Abo wirklich aus der Liste entfernen? (Vorhandene Dateien bleiben auf der Festplatte erhalten)');">
-                    <button type="submit" class="btn-sm" style="background:#4b5563;" title="Aus Liste entfernen (Dateien behalten)">Entfernen</button>
+                <form method="post" action="/sub/delete/{s['id']}" style="display:inline; margin-left:4px;" onsubmit="return confirm(UI.js_confirm_remove_paused);">
+                    <button type="submit" class="btn-sm" style="background:#4b5563;" title="{html.escape(t("lib_remove_title", lang))}">{html.escape(t("btn_remove", lang))}</button>
                 </form>
-                <form method="post" action="/sub/delete-with-files/{s['id']}" style="display:inline; margin-left:4px;" onsubmit="if(confirm('Angehaltenes Abo entfernen UND alle zugehörigen Dateien von der Festplatte löschen?')){{showInstantProgress('Lösche Abo & Dateien...'); return true;}} return false;">
-                    <button type="submit" class="btn-danger-sm" style="background:#dc2626;" title="Abo entfernen und alle Dateien von der Festplatte löschen">🗑️ Samt Dateien löschen</button>
+                <form method="post" action="/sub/delete-with-files/{s['id']}" style="display:inline; margin-left:4px;" onsubmit="if(confirm(UI.js_confirm_del_paused_files)){{showInstantProgress(UI.js_deleting_sub); return true;}} return false;">
+                    <button type="submit" class="btn-danger-sm" style="background:#dc2626;" title="{html.escape(t("lib_del_with_files_title", lang))}">🗑️ {html.escape(t("btn_del_with_files", lang))}</button>
                 </form>
             </td>
         </tr>'''
@@ -4886,8 +5142,12 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
     </form>
   </div>
 
-  <div style="display:flex; justify-content:space-between; align-items:center; margin:16px 0 8px 0;">
-    <h4 style="margin:0; font-weight:600; color:#e2e8f0;">{html.escape(discover_title)} ({len(discover_items)} {html.escape(t('results_count', lang))})</h4>
+  <div style="display:flex; justify-content:space-between; align-items:center; margin:16px 0 8px 0; flex-wrap:wrap; gap:8px;">
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <h4 style="margin:0; font-weight:600; color:#e2e8f0;">{html.escape(discover_title)} ({len(discover_items)} {html.escape(t('results_count', lang))})</h4>
+      {f'<span class="badge" style="background:#0f172a; color:#38bdf8; border:1px solid #0284c7;">⚡ {html.escape(t("disc_cached", lang))}</span>' if discover_from_cache else ''}
+      <a href="/?tab=discover&region={region}&source={source}&preset={preset}&genre={genre}&q={urllib.parse.quote(q)}&arte_lang={arte_lang}&refresh=1" class="btn-sm" style="text-decoration:none; background:#1e293b; border:1px solid #334155; padding:3px 9px; font-size:0.78rem;">🔄 {html.escape(t("disc_refresh", lang))}</a>
+    </div>
     <span class="muted" style="font-size:0.82rem;">⚡ {html.escape(t('strm_mp4_legend', lang))}</span>
   </div>
 
@@ -4915,12 +5175,12 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
     </form>
     {f"""
     <div style="margin-top:12px; display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
-      <span class="muted" style="font-size:0.82rem; margin-right:2px;">Letzte Suchen:</span>
+      <span class="muted" style="font-size:0.82rem; margin-right:2px;">{html.escape(t("recent_searches", lang))}</span>
       {"".join([f'''<span class="badge" style="background:#1e293b; color:#93c5fd; padding:3px 8px; border-radius:12px; display:inline-flex; align-items:center; gap:5px;">
         <a href="/?tab=search&q={urllib.parse.quote(term)}" style="color:#93c5fd; text-decoration:none; font-size:0.84rem;">🔍 {html.escape(term)}</a>
         <button type="button" onclick="removeSearchTerm(event, \'{html.escape(term)}\')" style="background:none; border:none; color:#64748b; cursor:pointer; font-size:0.85rem; line-height:1; padding:0 2px;" title="Aus Verlauf entfernen">✕</button>
       </span>''' for term in state.get("search_history", [])])}
-      <button type="button" onclick="clearSearchHistory()" style="background:none; border:none; color:#ef4444; font-size:0.78rem; cursor:pointer; margin-left:8px;" title="Suchverlauf leeren">✕ Verlauf leeren</button>
+      <button type="button" onclick="clearSearchHistory()" style="background:none; border:none; color:#ef4444; font-size:0.78rem; cursor:pointer; margin-left:8px;" title="Suchverlauf leeren">✕ {html.escape(t("clear_history", lang))}</button>
     </div>
     """ if state.get("search_history") else ""}
   </div>
@@ -4932,14 +5192,14 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
       <div>
         <strong>{html.escape(t("lib_overview", lang))}</strong>
-        <span class="muted" style="margin-left:8px;">{len(sorted_shows)} Sendungen/Filme | {count_strm} STRM Streams | {count_mp4} Lokale MP4s</span>
+        <span class="muted" style="margin-left:8px;">{len(sorted_shows)} {html.escape(t("lib_shows_label", lang))} | {count_strm} STRM Streams | {count_mp4} Lokale MP4s</span>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <form method="post" action="/library/cleanup-dead-links" style="display:inline;">
-          <button type="submit" class="btn-sm" style="background:#dc2626; padding:8px 12px; font-weight:600;" title="Prüft alle STRM-Streams und löscht abgelaufene/tote Beiträge von der Festplatte">🧹 {html.escape(t("cleanup_dead", lang))}</button>
+          <button type="submit" class="btn-sm" style="background:#dc2626; padding:8px 12px; font-weight:600;" title="{html.escape(t("cleanup_dead_title", lang))}">🧹 {html.escape(t("cleanup_dead", lang))}</button>
         </form>
         <form method="post" action="/library/cleanup-duplicates" style="display:inline;">
-          <button type="submit" class="btn-sm" style="background:#4b5563; padding:8px 12px; font-weight:600;" title="Bereinigt doppelte Folgen, alte Dateinamen und verwaiste Dateien von der Festplatte">🧹 {html.escape(t("cleanup_dups", lang))}</button>
+          <button type="submit" class="btn-sm" style="background:#4b5563; padding:8px 12px; font-weight:600;" title="{html.escape(t("cleanup_dups_title", lang))}">🧹 {html.escape(t("cleanup_dups", lang))}</button>
         </form>
         <form method="post" action="/catalog/sync" style="display:inline;">
           <button type="submit" class="btn-sync">{html.escape(t("cat_sync_now", lang))}</button>
@@ -4952,9 +5212,9 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
     <h4 style="margin:0;">{html.escape(t("active_subs", lang))} ({len(subs)})</h4>
     <div style="display:flex; gap:6px;">
       <form method="post" action="/subs/cleanup-inactive" style="display:inline;">
-        <button type="submit" class="btn-sm" style="background:#b91c1c; padding:4px 8px; font-weight:600;" title="Prüft die Festplatte und entfernt automatisch alle verwaisten Abos ohne lokale Dateien">🧹 {html.escape(t("cleanup_inactive_subs", lang))}</button>
+        <button type="submit" class="btn-sm" style="background:#b91c1c; padding:4px 8px; font-weight:600;" title="">🧹 {html.escape(t("cleanup_inactive_subs", lang))}</button>
       </form>
-      <form method="post" action="/subs/clear-all" style="display:inline;" onsubmit="return confirm('Möchtest du wirklich ALLE aktiven Abonnements kündigen?');">
+      <form method="post" action="/subs/clear-all" style="display:inline;" onsubmit="return confirm(UI.cancel_all_confirm);">
         <button type="submit" class="btn-sm" style="background:#4b5563; padding:4px 8px;">❌ {html.escape(t("cancel_all_subs", lang))}</button>
       </form>
     </div>
@@ -4962,10 +5222,10 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
   <div class="card" style="margin-bottom:18px;">
     {f"""
     <table>
-      <thead><tr><th>Titel</th><th>Zielordner</th><th>Status</th><th>Modus</th><th style="text-align:right;">Aktion</th></tr></thead>
+      <thead><tr><th>{html.escape(t("th_title", lang))}</th><th>{html.escape(t("th_folder", lang))}</th><th>{html.escape(t("th_status", lang))}</th><th>{html.escape(t("th_mode", lang))}</th><th style="text-align:right;">Aktion</th></tr></thead>
       <tbody>{active_sub_rows}</tbody>
     </table>
-    """ if active_subs else "<span class='muted'>Keine aktiven Abonnements vorhanden.</span>"}
+    """ if active_subs else f"<span class='muted'>{html.escape(t('no_active_subs', lang))}</span>"}
   </div>
 
   <div class="card" style="margin-bottom:14px; border-left: 3px solid #d97706;">
@@ -4973,15 +5233,15 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
       <div>
         <strong>{html.escape(t("paused_subs", lang))}</strong>
         <span class="badge" style="background:#78350f; color:#fde68a; margin-left:6px;">{len(paused_subs)}</span>
-        <span class="muted" style="margin-left:8px; font-size:0.83rem;">Pausierte Sendungen. Dateien bleiben auf der Festplatte erhalten.</span>
+        <span class="muted" style="margin-left:8px; font-size:0.83rem;">{html.escape(t("paused_subs_desc", lang))}</span>
       </div>
     </div>
     {f"""
     <table>
-      <thead><tr><th>Titel</th><th>Zielordner</th><th>Status</th><th>Modus</th><th style="text-align:right;">Aktion</th></tr></thead>
+      <thead><tr><th>{html.escape(t("th_title", lang))}</th><th>{html.escape(t("th_folder", lang))}</th><th>{html.escape(t("th_status", lang))}</th><th>{html.escape(t("th_mode", lang))}</th><th style="text-align:right;">Aktion</th></tr></thead>
       <tbody>{paused_sub_rows}</tbody>
     </table>
-    """ if paused_subs else "<span class='muted'>Keine angehaltenen Abonnements vorhanden.</span>"}
+    """ if paused_subs else f"<span class='muted'>{html.escape(t('no_paused_subs', lang))}</span>"}
   </div>
 
   <div style="display:flex; justify-content:space-between; align-items:center; margin:20px 0 10px 0; flex-wrap:wrap; gap:10px;">
@@ -5005,18 +5265,18 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
     </div>
     <div style="display:flex; align-items:center; gap:12px;">
       <label class="chk" style="font-size:0.86rem; cursor:pointer;">
-        <input type="checkbox" id="selectAllShowsCb" onchange="toggleSelectAllShows(this)"> Alle sichtbaren auswählen
+        <input type="checkbox" id="selectAllShowsCb" onchange="toggleSelectAllShows(this)"> {html.escape(t("select_all_visible", lang))}
       </label>
-      <button type="button" id="batchDeleteBtn" class="btn-danger-sm" style="display:none; background:#dc2626; font-weight:600; padding:6px 14px; font-size:0.85rem;" onclick="batchDeleteSelectedShows()">🗑️ Ausgewählte (0) löschen</button>
+      <button type="button" id="batchDeleteBtn" class="btn-danger-sm" style="display:none; background:#dc2626; font-weight:600; padding:6px 14px; font-size:0.85rem;" onclick="batchDeleteSelectedShows()">🗑️ {html.escape(t("delete_selected", lang))} (0)</button>
     </div>
   </div>
   <div id="mediaCardsContainer">
-    {shows_cards_html if shows_cards_html else "<div class='card muted'>Noch keine Medien vorhanden. Starte einen Abgleich im Reiter ÖRR Mediathek!</div>"}
+    {shows_cards_html if shows_cards_html else f"<div class='card muted'>{html.escape(t('no_media_yet', lang))}</div>"}
   </div>
 
   <div id="stickyBatchBar" style="display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#1e2430; border:1px solid #3b82f6; box-shadow:0 8px 24px rgba(0,0,0,0.8); padding:10px 20px; border-radius:30px; z-index:9999; align-items:center; gap:16px;">
-    <span id="stickyBatchText" style="font-size:0.9rem; font-weight:600; color:#fff;">0 Medienordner ausgewählt</span>
-    <button type="button" class="btn-danger-sm" style="background:#dc2626; padding:6px 16px; font-weight:600; border-radius:20px;" onclick="batchDeleteSelectedShows()">🗑️ Ausgewählte löschen</button>
+    <span id="stickyBatchText" style="font-size:0.9rem; font-weight:600; color:#fff;">0 {html.escape(t("selected_folders_suffix", lang))}</span>
+    <button type="button" class="btn-danger-sm" style="background:#dc2626; padding:6px 16px; font-weight:600; border-radius:20px;" onclick="batchDeleteSelectedShows()">🗑️ {html.escape(t("delete_selected", lang))}</button>
     <button type="button" onclick="cancelBatchSelection()" style="background:none; border:none; color:#9ca3af; cursor:pointer; font-size:0.85rem;">{html.escape(t("cancel", lang))}</button>
   </div>
   ''' if tab == 'library' else ''}
@@ -5188,6 +5448,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
                 '<div style="background:' + statusColor + '; height:100%; width:' + dl.percent + '%; transition:width 0.3s;"></div>' +
               '</div>' +
               (dl.mb_total > 0 ? ('<div style="font-size:0.72rem; color:#9ca3af; display:flex; justify-content:space-between; margin-top:2px;"><span>' + (!isFin && !isFail && dl.speed ? ('⚡ ' + dl.speed) : '') + '</span><span>' + dl.mb_done + ' / ' + dl.mb_total + ' MB</span></div>') : '') +
+              (isFail && dl.error ? ('<div style="font-size:0.7rem; color:#fca5a5; margin-top:3px; word-break:break-word;">' + dl.error + '</div>') : '') +
             '</div>';
           }});
           qList.innerHTML = qHtml;
@@ -5239,7 +5500,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
         const d = await res.json();
         el.innerHTML = d.ok ? '<span style="color:#86efac;">✓ ' + d.msg + '</span>' : '<span class="err">✗ ' + d.msg + '</span>';
       }} catch(e) {{
-        el.innerHTML = '<span class="err">✗ Fehler: ' + e + '</span>';
+        el.innerHTML = '<span class="err">✗ ' + UI.js_error_prefix + ' ' + e + '</span>';
       }}
     }}
 
@@ -5287,14 +5548,14 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
       event.stopPropagation();
       const isMov = (showName === '🎬 Spielfilme' || showName === 'Spielfilme');
       const confirmPrompt = isMov
-        ? 'Möchtest du wirklich ALLE Spielfilme und zugehörigen Dateien von der Festplatte löschen?'
-        : 'Möchtest du die gesamte Sendung "' + showName + '" und ALLE zugehörigen Dateien unwiderruflich von der Festplatte löschen?';
+        ? UI.js_confirm_del_movies
+        : UI.js_confirm_del_show_pre + ' "' + showName + '" ' + UI.js_confirm_del_show_post;
       if (!confirm(confirmPrompt)) return;
       const btn = event.target;
       const card = btn.closest('.card');
       btn.disabled = true;
-      btn.innerText = 'Lösche...';
-      showInstantProgress('Lösche Sendung: ' + showName + '...');
+      btn.innerText = UI.js_deleting;
+      showInstantProgress(UI.js_deleting_show + ' ' + showName + '...');
 
       try {{
         const res = await fetch('/api/delete-shows/batch', {{
@@ -5306,16 +5567,16 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
         if (d.ok) {{
           if (card) card.remove();
           updateVisibleCount();
-          showInstantProgress('Sendung ' + showName + ' gelöscht.');
+          showInstantProgress(UI.js_deleted_show + ' ' + showName);
         }} else {{
-          alert('Fehler: ' + d.msg);
+          alert(UI.js_error_prefix + ' ' + d.msg);
           btn.disabled = false;
-          btn.innerText = '🗑️ Sendung & alle Dateien löschen';
+          btn.innerText = '🗑️ ' + UI.lib_del_show_files;
         }}
       }} catch (err) {{
-        alert('Fehler beim Löschen: ' + err);
+        alert(UI.js_error_prefix + ' ' + err);
         btn.disabled = false;
-        btn.innerText = '🗑️ Sendung & alle Dateien löschen';
+        btn.innerText = '🗑️ ' + UI.lib_del_show_files;
       }}
     }}
 
@@ -5337,7 +5598,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
       if (btn) {{
         if (cbs.length > 0) {{
           btn.style.display = 'inline-block';
-          btn.innerText = '🗑️ Ausgewählte (' + cbs.length + ') löschen';
+          btn.innerText = '🗑️ ' + UI.delete_selected + ' (' + cbs.length + ')';
         }} else {{
           btn.style.display = 'none';
         }}
@@ -5354,7 +5615,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
       if (btn) {{
         if (checkedCount > 0) {{
           btn.style.display = 'inline-block';
-          btn.innerText = '🗑️ Ausgewählte (' + checkedCount + ') löschen';
+          btn.innerText = '🗑️ ' + UI.delete_selected + ' (' + checkedCount + ')';
         }} else {{
           btn.style.display = 'none';
         }}
@@ -5366,10 +5627,10 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
       if (!details) return;
       const cbs = Array.from(details.querySelectorAll('.ep-batch-cb:checked'));
       if (cbs.length === 0) return;
-      if (!confirm('Möchtest du wirklich alle ' + cbs.length + ' ausgewählten Folgen von der Festplatte löschen?')) return;
+      if (!confirm(UI.js_confirm_del_eps)) return;
 
       const eids = cbs.map(cb => cb.value);
-      showInstantProgress('Lösche ' + eids.length + ' Folgen...');
+      showInstantProgress(UI.js_deleting_eps);
       try {{
         const res = await fetch('/api/delete-entries/batch', {{
           method: 'POST',
@@ -5402,10 +5663,10 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
             }}
           }}
         }} else {{
-          alert('Fehler: ' + d.msg);
+          alert(UI.js_error_prefix + ' ' + d.msg);
         }}
       }} catch (err) {{
-        alert('Fehler beim Löschen: ' + err);
+        alert(UI.js_error_prefix + ' ' + err);
       }}
     }}
 
@@ -5457,7 +5718,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
             }}
           }}
         }} else {{
-          alert("Fehler beim Löschen: " + (data.msg || "Unbekannt"));
+          alert(UI.js_error_prefix + " " + (data.msg || ""));
           btn.disabled = false;
           btn.innerText = "🗑️ " + UI.btn_delete;
         }}
@@ -5496,7 +5757,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
           btn.style.background = "#10b981";
           btn.style.color = "#fff";
         }} else {{
-          alert("Fehler: " + (d.msg || UI.js_import_failed));
+          alert(UI.js_error_prefix + " " + (d.msg || UI.js_import_failed));
           btn.disabled = false;
           btn.innerText = origText;
         }}
@@ -5600,10 +5861,10 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
           updateVisibleCount();
           updateBatchToolbar();
         }} else {{
-          alert("Fehler: " + d.msg);
+          alert(UI.js_error_prefix + " " + d.msg);
         }}
       }} catch (err) {{
-        alert("Fehler beim Sammellöschen: " + err);
+        alert(UI.js_error_prefix + " " + err);
       }}
     }}
 
@@ -5692,7 +5953,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
         const d = await res.json();
         el.innerHTML = d.ok ? '<span style="color:#86efac;">✓ ' + d.msg + '</span>' : '<span class="err">✗ ' + d.msg + '</span>';
       }} catch(e) {{
-        el.innerHTML = '<span class="err">✗ Fehler: ' + e + '</span>';
+        el.innerHTML = '<span class="err">✗ ' + UI.js_error_prefix + ' ' + e + '</span>';
       }}
     }}
 
