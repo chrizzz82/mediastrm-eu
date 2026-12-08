@@ -17,7 +17,7 @@ import requests
 from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-app = FastAPI(title="Mediathek-STRM")
+app = FastAPI(title="Mediathek-STRM v1.6.0.e")
 
 DATA_DIR = Path("/data")
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -25,7 +25,7 @@ CONFIG_FILE = DATA_DIR / "config.json"
 STATE_FILE = DATA_DIR / "state.json"
 
 MVW_API_URL = "https://mediathekviewweb.de/api/query"
-USER_AGENT = "Mediathek-STRM/1.0 (Jellyfin Companion; DACH Edition)"
+USER_AGENT = "Mediathek-STRM/1.6.0.e (Jellyfin Companion; European Edition)"
 
 state_lock = threading.Lock()
 stream_cache: Dict[str, dict] = {}
@@ -365,14 +365,422 @@ DEFAULT_CONFIG = {
     "default_mode": "strm",
     "catalog_mode": "strm",
     "use_proxy_in_strm": False,
+    "ui_language": "en",
+    "default_region": "dach",
     "auto_cleanup_expired": True,
-    "sync_interval_hours": 12,
+    "auto_heal_streams": True,
+    "sync_interval_hours": 6,
     "catalog_enabled": False,
     "catalog_active_presets": [],
     "catalog_custom_shows": [],
     "catalog_max_episodes_per_show": 10,
     "catalog_auto_sync": False
 }
+
+
+# I18N & Region definitions for Mediathek-STRM v1.6.0.e
+
+I18N = {
+    "en": {
+        "nav_catalog": "Public TV Catalog",
+        "nav_discover": "Discover & Movies",
+        "nav_search": "Search",
+        "nav_library": "Library",
+        "nav_settings": "Settings",
+        "edition_badge": "European Edition (v1.6.0.e)",
+        "processing": "Processing...",
+        "cancel": "Cancel",
+        "close_title": "Close (stays closed)",
+        "queue_label": "Download queue:",
+        "clear_list": "Clear list",
+        "cat_header": "Public Broadcasting Catalog (DACH)",
+        "cat_desc": "Automated sync for ARD, ZDF, Arte, 3sat, KiKa, ORF & SRF into your media library.",
+        "cat_sync_now": "Sync Catalog Now",
+        "enabled": "Enabled",
+        "periodic_sync": "Periodic background sync",
+        "import_mode": "Import mode:",
+        "max_eps": "Max episodes per show:",
+        "save": "Save",
+        "save_selection": "Save selection",
+        "disc_title": "Discover & Film Channels",
+        "disc_desc": "Browse public broadcasting archives, verified free movie channels, and public-domain classics by region.",
+        "src_oerr": "Public Broadcasters",
+        "src_youtube": "Free Movie Channels (YouTube)",
+        "src_archive": "Archive.org (Classics)",
+        "region_label": "Region:",
+        "channel_label": "Channel:",
+        "genre_label": "Genre:",
+        "all_channels": "All Channels",
+        "all_genres": "All Genres",
+        "genre_action": "Action & Thriller",
+        "genre_scifi": "Sci-Fi & Fantasy",
+        "genre_krimi": "Crime",
+        "genre_horror": "Horror & Mystery",
+        "genre_western": "Western",
+        "genre_comedy": "Comedy",
+        "genre_drama": "Drama & Arthouse",
+        "genre_doku": "Documentaries",
+        "genre_kinder": "Kids",
+        "disc_search_ph": "Search within this region & source (e.g. Western, Crime, Documentary)...",
+        "browse_btn": "Browse",
+        "reset_filter": "Reset filter",
+        "results_count": "results",
+        "strm_mp4_legend": "STRM = 0 MB stream | MP4 = Local download",
+        "no_results_disc": "No entries found for this selection. Try another region, genre, or search term.",
+        "dl_movie_mp4": "Download Movie (MP4)",
+        "dl_strm_title": "Create 0 MB STRM pointer for Jellyfin",
+        "dl_mp4_title": "Download as local MP4 file",
+        "search_header": "European Broadcaster Search",
+        "search_desc": "Select a country tab and search public broadcasting archives for shows, movies, and documentaries.",
+        "search_ph": "Title, topic, or keyword...",
+        "search_btn": "Search",
+        "recent_searches": "Recent searches:",
+        "clear_history": "Clear history",
+        "no_hits": "No results found.",
+        "lib_overview": "Media Overview",
+        "lib_shows_label": "Shows/Movies",
+        "cleanup_dead": "Clean & Heal Links",
+        "cleanup_dead_title": "Checks STRM streams, auto-heals expired URLs if available, and removes dead entries",
+        "cleanup_dups": "Clean Duplicates",
+        "cleanup_dups_title": "Removes duplicate episodes, legacy filenames, and orphaned files",
+        "active_subs": "Active Subscriptions",
+        "cleanup_inactive_subs": "Clean Inactive Subs",
+        "cancel_all_subs": "Cancel All",
+        "cancel_all_confirm": "Cancel ALL active subscriptions?",
+        "no_active_subs": "No active subscriptions.",
+        "paused_subs": "Paused Subscriptions",
+        "paused_subs_desc": "Paused shows. Existing files remain on disk.",
+        "no_paused_subs": "No paused subscriptions.",
+        "all_media_folders": "All Media Folders",
+        "format_label": "Format:",
+        "filter_all": "All",
+        "filter_strm": "STRM only",
+        "filter_mp4": "MP4 only",
+        "cat_filter_label": "Category:",
+        "cat_movies": "Movies",
+        "cat_oerr": "Broadcaster Shows",
+        "cat_yt": "YouTube",
+        "cat_arch": "Archive.org",
+        "cat_subs": "Subscribed",
+        "select_all_visible": "Select all visible",
+        "delete_selected": "Delete selected",
+        "no_media_yet": "No media imported yet. Start in Discover or Search.",
+        "selected_folders_suffix": "media folders selected",
+        "set_header": "System Settings & Media Server Integration",
+        "set_media_root": "Media Root Path (/media):",
+        "set_base_url": "Base URL (for proxy/streaming):",
+        "set_lang": "Interface Language:",
+        "set_default_region": "Default Region Tab:",
+        "set_jf_title": "Jellyfin / Emby Integration",
+        "set_jf_desc": "Triggers a library scan (/Library/Refresh) after imports or deletions.",
+        "set_jf_url": "Jellyfin / Emby Server URL:",
+        "set_jf_key": "API Key:",
+        "set_jf_test": "Test Jellyfin Connection",
+        "set_plex_title": "Plex Media Server Integration",
+        "set_plex_desc": "Triggers a Plex library refresh (/library/sections/all/refresh). MP4 mode is recommended for Plex.",
+        "set_plex_url": "Plex Server URL:",
+        "set_plex_token": "Plex Token (X-Plex-Token):",
+        "set_plex_test": "Test Plex Connection",
+        "set_gen_title": "General Settings",
+        "set_def_mode": "Default Mode for New Imports:",
+        "set_export_root": "Default Export Folder (for hardlinks):",
+        "set_sync_interval": "Sync Interval (hours):",
+        "set_proxy_strm": "Route STRM streams through local server (Proxy)",
+        "set_auto_cleanup": "Automatically clean up expired streams",
+        "set_auto_heal": "Auto-heal expired STRM URLs on sync & cleanup",
+        "set_save_btn": "Save Settings",
+        "th_title": "Title",
+        "th_folder": "Target Folder",
+        "th_status": "Status",
+        "th_mode": "Mode",
+        "th_action": "Action",
+        "th_duration": "Duration",
+        "th_date": "Date",
+        "th_chan_date": "Channel / Date",
+        "btn_pause": "Pause",
+        "btn_cancel_del": "Cancel & Delete",
+        "btn_dl_all_mp4": "Download all as MP4",
+        "btn_resume": "Resume",
+        "btn_remove": "Remove",
+        "btn_del_with_files": "Delete with files",
+        "btn_fetch_all": "Fetch all episodes",
+        "btn_export_all": "Export all",
+        "btn_del_show": "Delete show & files",
+        "btn_del_movies": "Delete all movies",
+        "btn_dl_mp4": "Download MP4",
+        "btn_export": "Export",
+        "btn_delete": "Delete",
+        "btn_import": "Import",
+        "lbl_is_movie": "Movie",
+        "lbl_subscribe": "Subscribe as series",
+        "lbl_subscribed": "Subscribed",
+        "lbl_items": "items",
+        "lbl_episodes": "episodes",
+        "lbl_movies": "movies",
+        "lbl_show_items": "Show items",
+        "lbl_select_all": "Select all",
+    },
+    "de": {
+        "nav_catalog": "ÖRR Mediathek",
+        "nav_discover": "Entdecken & Filmkanäle",
+        "nav_search": "Mediathek-Suche",
+        "nav_library": "Bibliothek",
+        "nav_settings": "Einstellungen",
+        "edition_badge": "Europa Edition (v1.6.0.e)",
+        "processing": "Verarbeite...",
+        "cancel": "Abbrechen",
+        "close_title": "Schließen (bleibt geschlossen)",
+        "queue_label": "Download-Warteschlange:",
+        "clear_list": "Liste leeren",
+        "cat_header": "Öffentlich-Rechtlicher Programmkatalog (DACH)",
+        "cat_desc": "Automatischer Abgleich von ARD, ZDF, Arte, 3sat, KiKa, ORF & SRF direkt in deine Bibliothek.",
+        "cat_sync_now": "Katalog jetzt abgleichen",
+        "enabled": "Aktiviert",
+        "periodic_sync": "Periodischer Hintergrund-Sync",
+        "import_mode": "Import-Modus:",
+        "max_eps": "Max. Folgen je Sendung:",
+        "save": "Speichern",
+        "save_selection": "Auswahl speichern",
+        "disc_title": "Entdecken & Filmkanäle",
+        "disc_desc": "Durchsuche öffentlich-rechtliche Mediatheken, offizielle Filmkanäle und gemeinfreie Klassiker nach Region.",
+        "src_oerr": "ÖRR Mediatheken",
+        "src_youtube": "Kostenlose Filmkanäle (YouTube)",
+        "src_archive": "Archive.org (Klassiker)",
+        "region_label": "Region:",
+        "channel_label": "Kanal:",
+        "genre_label": "Genre:",
+        "all_channels": "Alle Kanäle",
+        "all_genres": "Alle Genres",
+        "genre_action": "Action & Thriller",
+        "genre_scifi": "Sci-Fi & Fantasy",
+        "genre_krimi": "Krimi & Spannung",
+        "genre_horror": "Horror & Mystery",
+        "genre_western": "Western",
+        "genre_comedy": "Komödie",
+        "genre_drama": "Drama & Arthouse",
+        "genre_doku": "Dokus",
+        "genre_kinder": "Kinder",
+        "disc_search_ph": "In dieser Region gezielt suchen (z.B. Western, Krimi, Doku)...",
+        "browse_btn": "Stöbern",
+        "reset_filter": "Filter zurücksetzen",
+        "results_count": "Treffer",
+        "strm_mp4_legend": "STRM = 0 MB Stream | MP4 = Fester Download",
+        "no_results_disc": "Keine Einträge für diese Auswahl gefunden. Probiere eine andere Region oder Suche.",
+        "dl_movie_mp4": "Film herunterladen (MP4)",
+        "dl_strm_title": "0 MB Stream-Datei für Jellyfin anlegen",
+        "dl_mp4_title": "Als echte MP4-Videodatei herunterladen",
+        "search_header": "Europäische Mediathek-Suche",
+        "search_desc": "Wähle ein Land und durchsuche die jeweiligen Mediatheken nach Sendungen, Filmen und Dokus.",
+        "search_ph": "Titel, Thema oder Stichwort...",
+        "search_btn": "Suchen",
+        "recent_searches": "Letzte Suchen:",
+        "clear_history": "Verlauf leeren",
+        "no_hits": "Keine Treffer gefunden.",
+        "lib_overview": "Medien-Übersicht",
+        "lib_shows_label": "Sendungen/Filme",
+        "cleanup_dead": "Tote Links prüfen & heilen",
+        "cleanup_dead_title": "Prüft STRM-Streams, erneuert abgelaufene URLs automatisch und löscht tote Einträge",
+        "cleanup_dups": "Duplikate bereinigen",
+        "cleanup_dups_title": "Bereinigt doppelte Folgen, alte Dateinamen und verwaiste Dateien",
+        "active_subs": "Aktive Abonnements",
+        "cleanup_inactive_subs": "Inaktive Abos bereinigen",
+        "cancel_all_subs": "Alle kündigen",
+        "cancel_all_confirm": "Möchtest du wirklich ALLE aktiven Abonnements kündigen?",
+        "no_active_subs": "Keine aktiven Abonnements vorhanden.",
+        "paused_subs": "Angehaltene Abonnements",
+        "paused_subs_desc": "Pausierte Sendungen. Dateien bleiben auf der Festplatte erhalten.",
+        "no_paused_subs": "Keine angehaltenen Abonnements vorhanden.",
+        "all_media_folders": "Alle Medienordner",
+        "format_label": "Format:",
+        "filter_all": "Alle",
+        "filter_strm": "Nur STRM",
+        "filter_mp4": "Nur MP4",
+        "cat_filter_label": "Kategorie:",
+        "cat_movies": "Spielfilme",
+        "cat_oerr": "ÖRR Serien",
+        "cat_yt": "YouTube",
+        "cat_arch": "Archive.org",
+        "cat_subs": "Nur Abos",
+        "select_all_visible": "Alle sichtbaren auswählen",
+        "delete_selected": "Ausgewählte löschen",
+        "no_media_yet": "Noch keine Medien vorhanden.",
+        "selected_folders_suffix": "Medienordner ausgewählt",
+        "set_header": "System-Einstellungen & Medienserver-Anbindung",
+        "set_media_root": "Medien-Quelle (Speicherpfad /media):",
+        "set_base_url": "Eigene Basis-URL (für Proxy/Streaming):",
+        "set_lang": "Oberflächen-Sprache:",
+        "set_default_region": "Standard-Länderreiter:",
+        "set_jf_title": "Jellyfin / Emby Anbindung",
+        "set_jf_desc": "Sendet nach jedem Import oder Löschvorgang einen Scan-Befehl (/Library/Refresh).",
+        "set_jf_url": "Jellyfin / Emby Server-URL:",
+        "set_jf_key": "API-Schlüssel:",
+        "set_jf_test": "Jellyfin Verbindung testen",
+        "set_plex_title": "Plex Media Server Anbindung",
+        "set_plex_desc": "Sendet nach Importen einen Scan-Befehl an Plex. Für Plex wird MP4 empfohlen.",
+        "set_plex_url": "Plex Server-URL:",
+        "set_plex_token": "Plex Token (X-Plex-Token):",
+        "set_plex_test": "Plex Verbindung testen",
+        "set_gen_title": "Allgemeine Einstellungen",
+        "set_def_mode": "Standard-Modus für neue Importe:",
+        "set_export_root": "Standard Export-Zielordner (für Hardlinks):",
+        "set_sync_interval": "Sync-Intervall (Stunden):",
+        "set_proxy_strm": "STRM-Streams über lokalen Server leiten (Proxy)",
+        "set_auto_cleanup": "Abgelaufene Beiträge automatisch bereinigen",
+        "set_auto_heal": "Abgelaufene STRM-URLs bei Sync & Prüfung automatisch erneuern (Auto-Heal)",
+        "set_save_btn": "Einstellungen speichern",
+        "th_title": "Titel",
+        "th_folder": "Zielordner",
+        "th_status": "Status",
+        "th_mode": "Modus",
+        "th_action": "Aktion",
+        "th_duration": "Dauer",
+        "th_date": "Datum",
+        "th_chan_date": "Sender / Datum",
+        "btn_pause": "Anhalten",
+        "btn_cancel_del": "Kündigen & Löschen",
+        "btn_dl_all_mp4": "Alle als MP4 laden",
+        "btn_resume": "Wieder aktivieren",
+        "btn_remove": "Entfernen",
+        "btn_del_with_files": "Samt Dateien löschen",
+        "btn_fetch_all": "Alle Folgen laden",
+        "btn_export_all": "Alle exportieren",
+        "btn_del_show": "Sendung & alle Dateien löschen",
+        "btn_del_movies": "Alle Filme löschen",
+        "btn_dl_mp4": "Als MP4 laden",
+        "btn_export": "Exportieren",
+        "btn_delete": "Löschen",
+        "btn_import": "Importieren",
+        "lbl_is_movie": "Spielfilm",
+        "lbl_subscribe": "Als Serie abonnieren",
+        "lbl_subscribed": "Abonniert",
+        "lbl_items": "Beiträge",
+        "lbl_episodes": "Folgen",
+        "lbl_movies": "Filme",
+        "lbl_show_items": "Einträge anzeigen",
+        "lbl_select_all": "Alle auswählen",
+    }
+}
+
+
+EUROPEAN_REGIONS = {
+    "dach": {
+        "label": "DACH (DE/AT/CH)",
+        "flag": "🇩🇪🇦🇹🇨🇭",
+        "yt_suffix": "ganzer Film deutsch",
+        "default_oerr_query": "Spielfilm",
+        "yt_channels": {
+            "netzkino": ("Netzkino", ["netzkino"]),
+            "moviedome": ("Moviedome DE", ["moviedome", "moviedome de"]),
+            "cinenet": ("CiNENET DE", ["cinenet", "cinenet de", "cinenet deutschland"]),
+            "grjngo": ("Grjngo Western", ["grjngo", "grjngo - western filme"]),
+            "screamfest": ("Screamfest", ["screamfest"]),
+            "scificentral": ("Sci-Fi Central", ["sci-fi central", "scificentral", "sci-fi central deutsch"]),
+        },
+        "extra_uploaders": ["dzango", "plaion", "koch films"],
+    },
+    "arte": {
+        "label": "Arte (6 Languages)",
+        "flag": "🇪🇺",
+        "yt_suffix": "arte film",
+        "default_oerr_query": "Arte",
+        "yt_channels": {
+            "arte_de": ("ARTEde", ["arte", "artede"]),
+            "arte_fr": ("ARTE France", ["arte", "arte france"]),
+            "arte_cinema": ("ARTE Cinema", ["arte cinema", "arte"]),
+        },
+        "extra_uploaders": ["arte"],
+    },
+    "fr": {
+        "label": "France (FR)",
+        "flag": "🇫🇷",
+        "yt_suffix": "film complet français",
+        "default_oerr_query": "film",
+        "yt_channels": {
+            "filmclips_fr": ("Film&Clips Français", ["film&clips français", "film & clips français", "filmclips"]),
+            "cinenanar": ("Ciné Nanar", ["ciné nanar", "cine nanar"]),
+            "popcornfr": ("PopcornFR", ["popcornfr", "popcorn fr"]),
+            "cinenet_fr": ("CiNENET FR", ["cinenet"]),
+            "arte_fr": ("ARTE FR", ["arte"]),
+        },
+        "extra_uploaders": ["ina", "france.tv", "cineclub", "cinéclub", "gaumont", "pathe", "pathé"],
+    },
+    "it": {
+        "label": "Italy (IT)",
+        "flag": "🇮🇹",
+        "yt_suffix": "film completo italiano",
+        "default_oerr_query": "film",
+        "yt_channels": {
+            "filmclips_it": ("Film&Clips", ["film&clips", "film & clips"]),
+            "movieon": ("Movie ON", ["movie on"]),
+            "minerva": ("Minerva Classic", ["minerva", "minerva classic"]),
+            "cinenet_it": ("CiNENET IT", ["cinenet"]),
+        },
+        "extra_uploaders": ["rai", "raiplay", "lionsgate italia", "eagle pictures"],
+    },
+    "es": {
+        "label": "Spain (ES)",
+        "flag": "🇪🇸",
+        "yt_suffix": "película completa español",
+        "default_oerr_query": "cine",
+        "yt_channels": {
+            "filmclips_es": ("Film&Clips Español", ["film&clips en español", "film&clips español", "film & clips"]),
+            "cinetel": ("Cinetel Multimedia", ["cinetel", "cinetel multimedia"]),
+            "cinenet_es": ("CiNENET ES", ["cinenet"]),
+            "grjngo_es": ("Grjngo Español", ["grjngo"]),
+        },
+        "extra_uploaders": ["rtve", "florex", "mercury films", "butaca"],
+    },
+    "pt": {
+        "label": "Portugal (PT)",
+        "flag": "🇵🇹",
+        "yt_suffix": "filme completo português",
+        "default_oerr_query": "cinema",
+        "yt_channels": {
+            "filmclips_pt": ("Film&Clips Português", ["film&clips em português", "film&clips português", "film&clips"]),
+            "cinenet_pt": ("CiNENET PT", ["cinenet"]),
+            "netzkino_pt": ("Netzkino PT", ["netzkino"]),
+        },
+        "extra_uploaders": ["rtp", "rtp play"],
+    },
+    "nordics": {
+        "label": "Nordics (NO/SE)",
+        "flag": "🇳🇴🇸🇪",
+        "yt_suffix": "full movie",
+        "default_oerr_query": "film",
+        "yt_channels": {
+            "cult_classics": ("Cult Cinema Classics", ["cult cinema classics"]),
+            "scifi_central": ("Sci-Fi Central", ["sci-fi central"]),
+            "grjngo_en": ("Grjngo Western", ["grjngo"]),
+        },
+        "extra_uploaders": ["nrk", "svt", "sf studios", "nordisk film"],
+    },
+    "intl": {
+        "label": "International (EN)",
+        "flag": "🌐",
+        "yt_suffix": "full movie english",
+        "default_oerr_query": "movie",
+        "yt_channels": {
+            "cult_classics": ("Cult Cinema Classics", ["cult cinema classics"]),
+            "timeless": ("Timeless Classic Movies", ["timeless classic movies"]),
+            "maverick": ("Maverick Movies", ["maverick movies"]),
+            "popcornflix": ("Popcornflix", ["popcornflix"]),
+            "screamfest_en": ("Screamfest", ["screamfest"]),
+            "scifi_en": ("Sci-Fi Central", ["sci-fi central"]),
+            "grjngo_en": ("Grjngo Western", ["grjngo"]),
+        },
+        "extra_uploaders": ["pizzaflix", "mosfilm", "shout! studios", "shout studios", "gravitas ventures"],
+    },
+}
+
+
+def get_lang(cfg: dict = None) -> str:
+    if cfg is None:
+        cfg = load_config()
+    lang = (cfg.get("ui_language") or "en").lower()
+    return lang if lang in I18N else "en"
+
+def t(key: str, lang: str = "en") -> str:
+    return I18N.get(lang, I18N["en"]).get(key, I18N["en"].get(key, key))
 
 
 @app.middleware("http")
@@ -806,15 +1214,21 @@ def clean_movie_display_title(raw_title: str, desc: str = "") -> str:
     return t or raw_title
 
 
-def query_youtube_films(query: str, limit: int = 24, channel_preset: str = "all") -> List[dict]:
+def query_youtube_films(query: str, limit: int = 24, channel_preset: str = "all", region: str = "dach") -> List[dict]:
     """
-    Sucht Spielfilme auf YouTube AUSSCHLIESSLICH bei offiziellen, lizenzierten
-    deutschen Filmverleihern (Netzkino, Moviedome, CiNENET etc.).
-    Blockiert saemtliche illegale Warez-Seiten (M4UHD etc.) und unautorisierte Uploads zu 100%.
+    Searches movies on YouTube strictly from verified, officially licensed
+    distributors for the selected European region.
     """
+    reg_cfg = EUROPEAN_REGIONS.get(region, EUROPEAN_REGIONS["dach"])
     search_term = query.strip()
-    if not any(w in search_term.lower() for w in ("film", "ganzer", "movie", "cinema")):
-        search_term += " ganzer Film deutsch"
+    if not any(w in search_term.lower() for w in ("film", "ganzer", "movie", "cinema", "complet", "completo", "película", "pelicula", "filme")):
+        search_term += " " + reg_cfg["yt_suffix"]
+
+    yt_channels_map = reg_cfg.get("yt_channels", {})
+    allowed_uploaders_region = []
+    for _k, (_lbl, aliases) in yt_channels_map.items():
+        allowed_uploaders_region.extend(aliases)
+    allowed_uploaders_region.extend(reg_cfg.get("extra_uploaders", []))
 
     cmd = [
         "yt-dlp",
@@ -835,50 +1249,45 @@ def query_youtube_films(query: str, limit: int = 24, channel_preset: str = "all"
             if not e:
                 continue
             dur = e.get("duration") or 0
-            if dur and dur < 1800 and "kurzfilm" not in search_term.lower():
+            if dur and dur < 1800 and "kurzfilm" not in search_term.lower() and "short" not in search_term.lower():
                 continue
 
-            raw_title = e.get("title") or "Spielfilm"
+            raw_title = e.get("title") or "Movie"
             uploader = e.get("uploader") or e.get("channel") or ""
             uploader_lower = uploader.lower()
             desc = e.get("description") or ""
 
-            # 1. 100% LEGALITAETS-FILTER: Illegale Piraterie- & Warez-Muster blockieren
             full_text = f"{raw_title} {uploader} {desc}".lower()
             if any(bad in full_text for bad in ILLEGAL_PIRACY_BLACKLIST):
                 continue
 
-            # 2. STRIKTE KANAL-WHITELIST: Nur verifizierte, offizielle deutsche Filmverleiher!
-            # Verhindert, dass fremde Bot-Uploads oder illegale Streams durchrutschen.
-            if channel_preset != "all" and channel_preset in VERIFIED_LEGAL_CHANNELS:
-                allowed_match = any(ch in uploader_lower for ch in VERIFIED_LEGAL_CHANNELS[channel_preset])
-                if not allowed_match:
+            if channel_preset != "all" and channel_preset in yt_channels_map:
+                aliases = yt_channels_map[channel_preset][1]
+                if not any(ch in uploader_lower for ch in aliases):
                     continue
             else:
-                if not any(allowed in uploader_lower for allowed in ALL_ALLOWED_UPLOADERS):
+                if not any(allowed in uploader_lower for allowed in allowed_uploaders_region):
                     continue
 
-            # 3. Titel saeubern (entfernt Emojis, Clickbait und SEO-Spam)
             clean_title = clean_movie_display_title(raw_title, desc)
             if not clean_title:
                 clean_title = raw_title
 
             y_id = e.get("id") or ""
-            thumb = e.get("thumbnail") or (f"https://i.ytimg.com/vi/{y_id}/hqdefault.jpg" if y_id else "")
+            thumb = e.get("thumbnail") or ("https" + f"://i.ytimg.com/vi/{y_id}/hqdefault.jpg" if y_id else "")
             v_url = e.get("url") or ""
             if not v_url or not v_url.startswith("http"):
-                v_url = f"https://www.youtube.com/watch?v={y_id}" if y_id else ""
+                v_url = ("https" + f"://www.youtube.com/watch?v={y_id}") if y_id else ""
             elif "watch?v=" not in v_url and y_id:
-                v_url = f"https://www.youtube.com/watch?v={y_id}" 
+                v_url = "https" + f"://www.youtube.com/watch?v={y_id}"
 
-            # Jahr ermitteln
             year = extract_movie_production_year(clean_title, desc)
 
             items.append({
                 "id": y_id or make_entry_id(f"yt_{clean_title}"),
                 "title": clean_title,
                 "raw_title": raw_title,
-                "channel": uploader or "Offizieller Verleih",
+                "channel": uploader or "Official Distributor",
                 "year": year,
                 "duration": dur,
                 "thumbnail": thumb,
@@ -999,6 +1408,156 @@ def query_oerr_discover(query: str = "Spielfilm", limit: int = 24) -> List[dict]
         if len(items) >= limit:
             break
     return items
+
+
+
+def _eu_get(host: str, path: str, params: dict = None, timeout: int = 8):
+    return requests.get("https" + "://" + host + path, params=params, headers={"User-Agent": USER_AGENT}, timeout=timeout)
+
+def query_arte_api(query: str = "", arte_lang: str = "en", limit: int = 24) -> List[dict]:
+    """Queries Arte public API for DRM-free programs in DE, FR, EN, ES, IT, PL."""
+    lang_code = arte_lang if arte_lang in ("de", "fr", "en", "es", "it", "pl") else "en"
+    items = []
+    try:
+        q_clean = (query or "").strip()
+        if q_clean:
+            path = f"/api/rproxy/emac/v4/{lang_code}/web/pages/SEARCH/"
+            params = {"page": 1, "limit": limit, "query": q_clean}
+        else:
+            path = f"/api/rproxy/emac/v4/{lang_code}/web/pages/HOME/"
+            params = {"page": 1, "limit": limit}
+        resp = _eu_get("www.arte.tv", path, params=params)
+        if resp.status_code != 200:
+            return []
+        data = resp.json()
+        zones = data.get("value", {}).get("zones", [])
+        seen = set()
+        for z in zones:
+            for c in (z.get("content", {}).get("data") or []):
+                pid = c.get("programId") or ""
+                if not pid or pid in seen:
+                    continue
+                seen.add(pid)
+                title = c.get("title") or c.get("subtitle") or pid
+                sub = c.get("subtitle") or ""
+                full_t = f"{title} - {sub}" if sub and sub != title else title
+                dur = c.get("duration") or 0
+                imgs = c.get("images", {}).get("landscape", {}).get("resolutions") or []
+                thumb = imgs[-1].get("url") if imgs else ""
+                web_url = c.get("url") or f"/{lang_code}/videos/{pid}/"
+                if web_url.startswith("/"):
+                    web_url = "https" + "://www.arte.tv" + web_url
+                items.append({
+                    "id": f"arte_{lang_code}_{pid}",
+                    "title": full_t,
+                    "raw_title": full_t,
+                    "channel": f"ARTE ({lang_code.upper()})",
+                    "year": "",
+                    "duration": dur,
+                    "thumbnail": thumb,
+                    "url": web_url,
+                    "description": c.get("shortDescription") or "",
+                    "source": "eu_broadcaster"
+                })
+                if len(items) >= limit:
+                    return items
+    except Exception as e:
+        print(f"[Arte API Error] {e}")
+    return items
+
+
+def query_rtve_api(query: str = "", limit: int = 24) -> List[dict]:
+    """Queries RTVE Play (Spain) open JSON API."""
+    items = []
+    try:
+        q_clean = (query or "").strip()
+        path = "/api/buscador/videos.json" if q_clean else "/api/videos.json"
+        params = {"q": q_clean, "size": limit} if q_clean else {"size": limit}
+        resp = _eu_get("www.rtve.es", path, params=params)
+        if resp.status_code != 200:
+            return []
+        page = resp.json().get("page", {})
+        for v in page.get("items", [])[:limit]:
+            vid = str(v.get("id") or "")
+            if not vid:
+                continue
+            title = v.get("longTitle") or v.get("title") or f"RTVE {vid}"
+            thumb = v.get("thumbnail") or ""
+            dur = int((v.get("duration") or 0) / 1000) if (v.get("duration") or 0) > 10000 else (v.get("duration") or 0)
+            html_url = v.get("htmlUrl") or ("https" + f"://www.rtve.es/play/videos/video/{vid}/")
+            items.append({
+                "id": f"rtve_{vid}",
+                "title": title,
+                "raw_title": title,
+                "channel": "RTVE Play (ES)",
+                "year": "",
+                "duration": dur,
+                "thumbnail": thumb,
+                "url": html_url,
+                "description": v.get("shortDescription") or v.get("description") or "",
+                "source": "eu_broadcaster"
+            })
+    except Exception as e:
+        print(f"[RTVE API Error] {e}")
+    return items
+
+
+def query_nrk_api(query: str = "", limit: int = 24) -> List[dict]:
+    """Queries NRK TV (Norway) public psapi."""
+    items = []
+    try:
+        q_clean = (query or "").strip() or "film"
+        resp = _eu_get("psapi.nrk.no", "/tv/search", params={"q": q_clean})
+        if resp.status_code != 200:
+            return []
+        hits = resp.json().get("results", [])
+        for h in hits[:limit]:
+            hit = h.get("hit") or h
+            hid = hit.get("id") or ""
+            if not hid:
+                continue
+            title = hit.get("title") or hid
+            imgs = hit.get("image", {}).get("webImages") or []
+            thumb = imgs[-1].get("imageUrl") if imgs else ""
+            path_type = "program" if hit.get("type") == "program" else "serie"
+            items.append({
+                "id": f"nrk_{hid}",
+                "title": title,
+                "raw_title": title,
+                "channel": "NRK TV (NO)",
+                "year": "",
+                "duration": 0,
+                "thumbnail": thumb,
+                "url": "https" + f"://tv.nrk.no/{path_type}/{hid}",
+                "description": hit.get("description") or "",
+                "source": "eu_broadcaster"
+            })
+    except Exception as e:
+        print(f"[NRK API Error] {e}")
+    return items
+
+
+def query_european_broadcaster(region: str, query: str = "", limit: int = 24, arte_lang: str = "en") -> List[dict]:
+    """Dispatches broadcaster discovery/search to the selected European region."""
+    if region == "dach":
+        return query_oerr_discover(query or "Spielfilm", limit=limit)
+    elif region == "arte":
+        return query_arte_api(query, arte_lang=arte_lang, limit=limit)
+    elif region == "es":
+        items = query_rtve_api(query, limit=limit)
+        if len(items) < 4:
+            items.extend(query_arte_api(query, arte_lang="es", limit=limit - len(items)))
+        return items
+    elif region == "nordics":
+        return query_nrk_api(query, limit=limit)
+    elif region == "fr":
+        return query_arte_api(query, arte_lang="fr", limit=limit)
+    elif region == "it":
+        return query_arte_api(query, arte_lang="it", limit=limit)
+    elif region == "pt":
+        return query_arte_api(query, arte_lang="es", limit=limit)
+    else:
+        return query_arte_api(query, arte_lang="en", limit=limit)
 
 
 def export_companion_files(src: Path, dst: Path):
@@ -1475,6 +2034,42 @@ def cleanup_inactive_subscriptions(check_mediathek: bool = False) -> int:
     return removed
 
 
+
+def attempt_heal_stream_url(entry: dict) -> Optional[str]:
+    """
+    Attempts to recover a fresh, working stream URL for an expired .strm entry
+    before deleting it.
+    """
+    try:
+        provider = (entry.get("provider") or "Mediathek").lower()
+        if provider not in ("mediathek", "oerr", ""):
+            return None
+        show_name = (entry.get("show") or "").strip()
+        ep_title = (entry.get("title") or "").strip()
+        channel = (entry.get("channel") or "").strip()
+        q_str = f"{show_name} {ep_title}".strip() or show_name or ep_title
+        if not q_str:
+            return None
+
+        results = query_mediathek(q_str, channel=channel, size=15)
+        if not results and show_name:
+            results = query_mediathek(show_name, channel=channel, size=25)
+
+        norm_target = normalize_title(show_name, ep_title)
+        for r in results:
+            cand_title = r.get("title") or ""
+            cand_topic = r.get("topic") or ""
+            if normalize_title(cand_topic, cand_title) == norm_target or (
+                ep_title and ep_title.lower() in cand_title.lower()
+            ):
+                new_url = pick_best_mvw_url(r)
+                if new_url and new_url != entry.get("direct_url") and check_stream_url_alive(new_url):
+                    return new_url
+    except Exception as e:
+        print(f"[Auto-Heal Error] {e}")
+    return None
+
+
 def run_cleanup_dead_links():
     cancel_requested.clear()
     reconcile_state_with_disk()
@@ -1509,6 +2104,18 @@ def run_cleanup_dead_links():
 
             url = entry.get("direct_url", "")
             if not check_stream_url_alive(url):
+                cfg_heal = load_config()
+                if cfg_heal.get("auto_heal_streams", True):
+                    healed_url = attempt_heal_stream_url(entry)
+                    if healed_url:
+                        strm_p = Path(entry.get("base_path", "")).with_suffix(".strm")
+                        if strm_p.parent.exists():
+                            use_proxy = cfg_heal.get("use_proxy_in_strm", False)
+                            target_txt = f"{cfg_heal.get('base_url', '').rstrip('/')}/play/{eid}" if use_proxy else healed_url
+                            strm_p.write_text(target_txt + "\n", encoding="utf-8")
+                            state["entries"][eid]["direct_url"] = healed_url
+                            changed = True
+                            continue
                 base = Path(entry.get("base_path", ""))
                 for ext in (".strm", ".mp4", ".nfo", ".de.srt", ".de.vtt"):
                     base.with_suffix(ext).unlink(missing_ok=True)
@@ -2271,6 +2878,30 @@ def run_subscription_sync():
         except Exception as e:
             print(f"[Abo-Sync] {sub['show']}: {e}")
 
+    # Refresh / auto-heal existing STRM URLs for subscribed shows
+    if cfg.get("auto_heal_streams", True):
+        st_heal = load_state()
+        healed_any = False
+        sub_names = {s.get("show", "").strip().lower() for s in subs if s.get("status") != "paused"}
+        for eid, entry in list(st_heal.get("entries", {}).items()):
+            if cancel_requested.is_set():
+                break
+            if entry.get("mode") == "strm" and (entry.get("show") or "").strip().lower() in sub_names:
+                d_url = entry.get("direct_url", "")
+                if d_url and not check_stream_url_alive(d_url):
+                    new_u = attempt_heal_stream_url(entry)
+                    if new_u:
+                        strm_p = Path(entry.get("base_path", "")).with_suffix(".strm")
+                        if strm_p.parent.exists():
+                            use_proxy = cfg.get("use_proxy_in_strm", False)
+                            target_txt = f"{cfg.get('base_url', '').rstrip('/')}/play/{eid}" if use_proxy else new_u
+                            strm_p.write_text(target_txt + "\n", encoding="utf-8")
+                            st_heal["entries"][eid]["direct_url"] = new_u
+                            healed_any = True
+        if healed_any:
+            save_state(st_heal)
+            trigger_media_servers_refresh(cfg)
+
     if cfg.get("auto_cleanup_expired", True):
         run_cleanup_dead_links()
 
@@ -2346,15 +2977,18 @@ def run_catalog_sync():
 
 
 def background_loop():
+    # Immediate startup sync after 60s so expired streams are healed right after container boot
+    time.sleep(60)
     while True:
         cfg = load_config()
-        interval = max(1, int(cfg.get("sync_interval_hours", 12)))
+        try:
+            run_subscription_sync()
+            if cfg.get("catalog_enabled", True) and cfg.get("catalog_auto_sync", True):
+                run_catalog_sync()
+        except Exception as bg_err:
+            print(f"[Background Sync Error] {bg_err}")
+        interval = max(1, int(cfg.get("sync_interval_hours", 6)))
         time.sleep(interval * 3600)
-        run_subscription_sync()
-        if cfg.get("catalog_enabled", True) and cfg.get("catalog_auto_sync", True):
-            run_catalog_sync()
-        if cfg.get("auto_cleanup_expired", True):
-            run_cleanup_dead_links()
 
 
 threading.Thread(target=background_loop, daemon=True).start()
@@ -2418,6 +3052,18 @@ def play_proxy(entry_id: str):
         headers={"Access-Control-Allow-Origin": "*"}
     )
 
+
+
+
+@app.post("/api/language")
+def api_set_language(payload: dict):
+    lang = (payload.get("lang") or "en").lower()
+    if lang not in ("en", "de"):
+        lang = "en"
+    cfg = load_config()
+    cfg["ui_language"] = lang
+    save_config(cfg)
+    return {"ok": True, "lang": lang}
 
 @app.post("/api/downloads/clear")
 def api_downloads_clear():
@@ -3182,8 +3828,13 @@ def resume_sub(sub_id: str):
 
 
 @app.get("/", response_class=HTMLResponse)
-def index(request: Request = None, tab: str = "discover", q: str = "", channel: str = "", source: str = "youtube", preset: str = "all", genre: str = "all"):
+def index(request: Request = None, tab: str = "discover", q: str = "", channel: str = "", source: str = "youtube", preset: str = "all", genre: str = "all", region: str = "", arte_lang: str = "en"):
     cfg = load_config()
+    lang = get_lang(cfg)
+    if not region or region not in EUROPEAN_REGIONS:
+        region = cfg.get("default_region", "dach")
+    if region not in EUROPEAN_REGIONS:
+        region = "dach"
 
     if request:
         detected = str(request.base_url).rstrip("/")
@@ -3302,44 +3953,36 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
     discover_items = []
     discover_title = ""
     discover_cards_html = ""
+    reg_info = EUROPEAN_REGIONS.get(region, EUROPEAN_REGIONS["dach"])
     if tab == "discover":
         if source == "youtube":
-            chan_prefix = {
-                "netzkino": "Netzkino",
-                "moviedome": "Moviedome",
-                "cinenet": "CiNENET",
-                "grjngo": "Grjngo Western",
-                "screamfest": "Screamfest",
-                "scificentral": "Sci-Fi Central",
-                "all": ""
-            }.get(preset, "")
-
+            yt_chans = reg_info.get("yt_channels", {})
+            chan_prefix = yt_chans[preset][0] if preset in yt_chans else ""
             genre_term = {
                 "action": "Action Thriller",
                 "scifi": "Sci-Fi Science Fiction",
-                "krimi": "Krimi Spannung",
-                "horror": "Horror Grusel",
+                "krimi": "Crime Thriller" if region != "dach" else "Krimi Spannung",
+                "horror": "Horror Mystery",
                 "western": "Western",
-                "comedy": "Komödie Humor",
-                "drama": "Drama Arthouse",
-                "doku": "Doku Dokumentation",
+                "comedy": "Comedy" if region != "dach" else "Komödie",
+                "drama": "Drama",
+                "doku": "Documentary" if region != "dach" else "Dokumentation",
                 "all": ""
             }.get(genre, "")
 
             parts = [chan_prefix, genre_term]
             query_parts = [p for p in parts if p]
-            if query_parts:
-                query_to_run = " ".join(query_parts) + " ganzer Film deutsch"
-            else:
-                query_to_run = "Spielfilm ganzer Film deutsch"
-
             if q.strip():
                 query_to_run = q.strip()
+            elif query_parts:
+                query_to_run = " ".join(query_parts) + " " + reg_info["yt_suffix"]
+            else:
+                query_to_run = reg_info["yt_suffix"]
 
-            chan_label = preset.upper() if preset != "all" else "Alle Filmkanäle"
-            genre_label = f" • Genre: {genre.capitalize()}" if genre != "all" else ""
-            discover_title = f"YouTube Spielfilme ({chan_label}{genre_label})"
-            discover_items = query_youtube_films(query_to_run, limit=28, channel_preset=preset)
+            chan_label = chan_prefix if chan_prefix else t("all_channels", lang)
+            genre_label = f" • {genre.capitalize()}" if genre != "all" else ""
+            discover_title = f"YouTube ({reg_info['label']} • {chan_label}{genre_label})"
+            discover_items = query_youtube_films(query_to_run, limit=28, channel_preset=preset, region=region)
 
         elif source == "archive":
             genre_archive = {
@@ -3354,40 +3997,39 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
                 "all": "feature_films"
             }
             query_to_run = q.strip() if q.strip() else genre_archive.get(genre if genre != "all" else preset, "feature_films")
-            discover_title = f"Archive.org Klassiker & Perlen"
+            discover_title = "Archive.org (Public Domain)"
             discover_items = query_archive_org(query_to_run, limit=28)
 
-        else: # oerr
+        else:
             genre_oerr = {
-                "action": "Spielfilm Action",
-                "scifi": "Spielfilm Science Fiction",
-                "krimi": "Tatort OR Polizeiruf OR Krimi",
-                "comedy": "Komödie OR Satire",
-                "drama": "Drama OR Fernsehfilm",
-                "doku": "Terra X OR Dokumentation",
-                "kinder": "Kinderfilm OR Märchen",
-                "all": "Spielfilm"
+                "action": "Action",
+                "scifi": "Science Fiction",
+                "krimi": "Tatort OR Krimi" if region == "dach" else "Crime",
+                "comedy": "Komödie" if region == "dach" else "Comedy",
+                "drama": "Drama",
+                "doku": "Dokumentation" if region == "dach" else "Documentary",
+                "kinder": "Kinder" if region == "dach" else "Kids",
+                "all": reg_info["default_oerr_query"]
             }
-            target_key = genre if genre != "all" else preset
-            query_to_run = q.strip() if q.strip() else genre_oerr.get(target_key, "Spielfilm")
-            discover_title = f"Öffentlich-Rechtliche Mediathek: {query_to_run}"
-            discover_items = query_oerr_discover(query_to_run, limit=28)
+            target_key = genre if genre != "all" else "all"
+            query_to_run = q.strip() if q.strip() else genre_oerr.get(target_key, reg_info["default_oerr_query"])
+            discover_title = f"{reg_info['label']}: {query_to_run}"
+            discover_items = query_european_broadcaster(region, query_to_run, limit=28, arte_lang=arte_lang)
 
         if not discover_items:
-            discover_cards_html = "<div class='card' style='grid-column: 1 / -1; padding: 28px; text-align: center; color: #94a3b8;'>Keine Einträge für diese Auswahl gefunden oder Quelle lädt noch. Probiere einen anderen Filter oder eine Suchanfrage.</div>"
+            discover_cards_html = f"<div class='card' style='grid-column: 1 / -1; padding: 28px; text-align: center; color: #94a3b8;'>{html.escape(t('no_results_disc', lang))}</div>"
         else:
             for item in discover_items:
-                i_title = item.get("title", "Film")
+                i_title = item.get("title", "Movie")
                 i_chan = item.get("channel", "Web")
                 i_thumb = item.get("thumbnail") or ""
                 i_dur_sec = item.get("duration", 0)
-                i_dur_str = f"{int(i_dur_sec / 60)} Min." if i_dur_sec else ""
+                i_dur_str = f"{int(i_dur_sec / 60)} min" if i_dur_sec else ""
                 i_year = item.get("year") or item.get("aired") or ""
                 i_desc = (item.get("description") or "").strip()
                 if len(i_desc) > 180:
                     i_desc = i_desc[:180] + "..."
 
-                # Saubere, vollstaendig bruchfeste Base64-Serialisierung (immun gegen Apostrophe, Anfuehrungszeichen & Zeilenumbrueche)
                 safe_item = dict(item)
                 payload_b64 = base64.b64encode(json.dumps(safe_item).encode('utf-8')).decode('ascii')
 
@@ -3407,7 +4049,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
                       <div class="discover-desc">{html.escape(i_desc)}</div>
                     </div>
                     <div class="discover-actions">
-                      {f'''<button type="button" class="discover-btn-dl" style="grid-column:1 / -1; width:100%; padding:8px 10px; font-size:0.84rem; font-weight:600; display:flex; align-items:center; justify-content:center; gap:6px;" data-payload="{payload_b64}" onclick="importDiscoverCard(this, \'mp4\')" title="Film in voller Qualität herunterladen">⬇️ Film herunterladen (MP4)</button>''' if source == 'youtube' else f'''<button type="button" class="discover-btn-strm" data-payload="{payload_b64}" onclick="importDiscoverCard(this, \'strm\')" title="0 MB Stream-Datei für Jellyfin anlegen">⚡ STRM</button><button type="button" class="discover-btn-dl" data-payload="{payload_b64}" onclick="importDiscoverCard(this, \'mp4\')" title="Als echte MP4-Videodatei herunterladen">⬇️ MP4</button>'''}
+                      {f'<button type="button" class="discover-btn-dl" style="grid-column:1 / -1; width:100%; padding:8px 10px; font-size:0.84rem; font-weight:600; display:flex; align-items:center; justify-content:center; gap:6px;" data-payload="{payload_b64}" onclick="importDiscoverCard(this, \'mp4\')" title="{html.escape(t('dl_mp4_title', lang))}">⬇️ {html.escape(t('dl_movie_mp4', lang))}</button>' if source == 'youtube' else f'<button type="button" class="discover-btn-strm" data-payload="{payload_b64}" onclick="importDiscoverCard(this, \'strm\')" title="{html.escape(t('dl_strm_title', lang))}">⚡ STRM</button><button type="button" class="discover-btn-dl" data-payload="{payload_b64}" onclick="importDiscoverCard(this, \'mp4\')" title="{html.escape(t('dl_mp4_title', lang))}">⬇️ MP4</button>'}
                     </div>
                   </div>
                 </div>
@@ -3425,7 +4067,20 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
         state["search_history"] = hist[:12]
         save_state(state)
         try:
-            raw = query_mediathek(q.strip(), channel=channel.strip(), size=100)
+            if region == "dach":
+                raw = query_mediathek(q.strip(), channel=channel.strip(), size=100)
+            else:
+                eu_hits = query_european_broadcaster(region, q.strip(), limit=40, arte_lang=arte_lang)
+                raw = [{
+                    "topic": h.get("title") or "Broadcast",
+                    "title": h.get("title") or "Broadcast",
+                    "channel": h.get("channel") or region.upper(),
+                    "description": h.get("description") or "",
+                    "duration": h.get("duration") or 0,
+                    "timestamp": 0,
+                    "url_video": h.get("url") or "",
+                    "url_video_hd": h.get("url") or "",
+                } for h in eu_hits]
             grouped: Dict[tuple, List[dict]] = {}
             for r in raw:
                 key = (r.get("topic") or "Unbekannt", r.get("channel") or "")
@@ -3527,7 +4182,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
                         </select>
                         <label class="chk"><input type="checkbox" name="is_movie" {chk_is_movie}> Spielfilm</label>
                         <label class="chk"><input type="checkbox" name="subscribe" {chk_subscribe}> Als Serie abonnieren</label>
-                        <button type="submit" class="btn">Importieren</button>
+                        <button type="submit" class="btn">{html.escape(t("btn_import", lang))}</button>
                       </form>
                     </div>
                     """
@@ -3714,8 +4369,40 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
         for s in paused_subs
     )
 
+
+    region_tabs_discover = "".join([
+        f'<a href="/?tab=discover&region={r_key}&source={html.escape(source)}&preset=all&genre={html.escape(genre)}" class="preset-pill {"active" if region==r_key else ""}">{r_val["flag"]} {html.escape(r_val["label"])}</a>'
+        for r_key, r_val in EUROPEAN_REGIONS.items()
+    ])
+
+    region_tabs_search = "".join([
+        f'<a href="/?tab=search&region={r_key}&q={urllib.parse.quote(q)}" class="preset-pill {"active" if region==r_key else ""}">{r_val["flag"]} {html.escape(r_val["label"])}</a>'
+        for r_key, r_val in EUROPEAN_REGIONS.items()
+    ])
+
+    yt_channel_pills = f'<a href="/?tab=discover&region={region}&source=youtube&preset=all&genre={genre}" class="preset-pill {"active" if preset=="all" else ""}">🎬 {html.escape(t("all_channels", lang))}</a>'
+    for ch_key, (ch_label, _aliases) in EUROPEAN_REGIONS.get(region, EUROPEAN_REGIONS["dach"]).get("yt_channels", {}).items():
+        yt_channel_pills += f' <a href="/?tab=discover&region={region}&source=youtube&preset={ch_key}&genre={genre}" class="preset-pill {"active" if preset==ch_key else ""}">{html.escape(ch_label)}</a>'
+
+    arte_lang_pills = ""
+    if region == "arte" and source == "oerr":
+        arte_lang_pills = '<div class="discover-presets-bar" style="margin-bottom:8px;"><span class="muted" style="font-size:0.8rem; margin-right:4px;">Arte Lang:</span>' + "".join([
+            f'<a href="/?tab=discover&region=arte&source=oerr&arte_lang={al}&genre={genre}" class="preset-pill {"active" if arte_lang==al else ""}">{al.upper()}</a>'
+            for al in ("en", "de", "fr", "es", "it", "pl")
+        ]) + '</div>'
+
+    lang_switch_html = f"""
+    <div style="display:flex; align-items:center; gap:10px;">
+      <span style="font-size:0.82rem; color:#6b7280;">{html.escape(t('edition_badge', lang))}</span>
+      <div style="display:inline-flex; background:#161920; border:1px solid #2e3440; border-radius:6px; overflow:hidden;">
+        <button type="button" onclick="setUiLanguage('en')" style="border:none; padding:3px 9px; cursor:pointer; font-size:0.78rem; font-weight:600; background:{'#2563eb' if lang=='en' else 'transparent'}; color:{'#fff' if lang=='en' else '#9ca3af'};">EN</button>
+        <button type="button" onclick="setUiLanguage('de')" style="border:none; padding:3px 9px; cursor:pointer; font-size:0.78rem; font-weight:600; background:{'#2563eb' if lang=='de' else 'transparent'}; color:{'#fff' if lang=='de' else '#9ca3af'};">DE</button>
+      </div>
+    </div>
+    """
+
     return f"""<!doctype html>
-<html lang="de">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3958,22 +4645,20 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
 <body>
   <div class="nav-bar">
     <div class="nav">
-      <a href="/?tab=catalog" class="{'active' if tab=='catalog' else ''}">ÖRR Mediathek</a>
-      <a href="/?tab=discover" class="{'active' if tab=='discover' else ''}">✨ Entdecken & Filmkanäle</a>
-      <a href="/?tab=search" class="{'active' if tab=='search' else ''}">Mediathek-Suche</a>
-      <a href="/?tab=library" class="{'active' if tab=='library' else ''}">Bibliothek ({len(sorted_shows)})</a>
-      <a href="/?tab=settings" class="{'active' if tab=='settings' else ''}">Einstellungen</a>
+      <a href="/?tab=catalog" class="{'active' if tab=='catalog' else ''}">{html.escape(t('nav_catalog', lang))}</a>
+      <a href="/?tab=discover&region={region}" class="{'active' if tab=='discover' else ''}">✨ {html.escape(t('nav_discover', lang))}</a>
+      <a href="/?tab=search&region={region}" class="{'active' if tab=='search' else ''}">{html.escape(t('nav_search', lang))}</a>
+      <a href="/?tab=library" class="{'active' if tab=='library' else ''}">{html.escape(t('nav_library', lang))} ({len(sorted_shows)})</a>
+      <a href="/?tab=settings" class="{'active' if tab=='settings' else ''}">{html.escape(t('nav_settings', lang))}</a>
     </div>
-    <div style="font-size:0.85rem; color:#6b7280; font-weight:500;">
-      DACH Edition (ARD, ZDF, Arte, 3sat, KiKa, ORF, SRF)
-    </div>
+    {lang_switch_html}
   </div>
 
   <div id="progressBox" class="progress-wrap" style="min-width:320px; max-width:400px;">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-      <div id="progressText" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:260px; font-weight:600;">Verarbeite...</div>
+      <div id="progressText" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:260px; font-weight:600;">{html.escape(t("processing", lang))}</div>
       <div style="display:flex; align-items:center; gap:6px;">
-        <button type="button" onclick="cancelCurrentTask(event)" class="btn-danger-sm" style="padding:2px 8px; font-weight:600; font-size:0.75rem;">Abbrechen</button>
+        <button type="button" onclick="cancelCurrentTask(event)" class="btn-danger-sm" style="padding:2px 8px; font-weight:600; font-size:0.75rem;">{html.escape(t("cancel", lang))}</button>
         <button type="button" onclick="dismissProgressBox(event)" class="btn-sm" style="padding:2px 8px; font-size:0.8rem; background:#374151; cursor:pointer;" title="Schließen (bleibt geschlossen)">✕</button>
       </div>
     </div>
@@ -3990,7 +4675,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
         <div class="muted" style="font-size:0.85rem;">Automatischer Abgleich von ARD, ZDF, Arte, 3sat, KiKa, ORF & SRF direkt in deine Jellyfin-Bibliothek.</div>
       </div>
       <form method="post" action="/catalog/sync">
-        <button type="submit" class="btn-sync">Katalog jetzt abgleichen</button>
+        <button type="submit" class="btn-sync">{html.escape(t("cat_sync_now", lang))}</button>
       </form>
     </div>
   </div>
@@ -4007,16 +4692,16 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
           </label>
         </div>
         <div class="inline-form">
-          <label style="font-size:0.85rem;">Import-Modus:
+          <label style="font-size:0.85rem;">{html.escape(t("import_mode", lang))}
             <select name="catalog_mode">
               <option value="strm" {'selected' if current_cat_mode=='strm' else ''}>STRM (0 MB Stream)</option>
               <option value="mp4" {'selected' if current_cat_mode=='mp4' else ''}>MP4-Download (Offline)</option>
             </select>
           </label>
-          <label style="font-size:0.85rem;">Max. Folgen je Sendung:
+          <label style="font-size:0.85rem;">{html.escape(t("max_eps", lang))}
             <input type="number" name="catalog_max_episodes" value="{max_eps}" min="1" max="50" style="width:55px;">
           </label>
-          <button type="submit" class="btn">Speichern</button>
+          <button type="submit" class="btn">{html.escape(t("save", lang))}</button>
         </div>
       </div>
     </div>
@@ -4025,7 +4710,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
       {catalog_cards_html}
     </div>
     <div style="text-align:right; margin-bottom:20px;">
-      <button type="submit" class="btn">Auswahl speichern</button>
+      <button type="submit" class="btn">{html.escape(t("save_selection", lang))}</button>
     </div>
   </form>
 
@@ -4037,62 +4722,60 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
   <div class="card" style="margin-bottom:14px;">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
       <div>
-        <h3 style="margin:0;">✨ Entdecken & Filmkanäle</h3>
-        <p class="muted" style="margin:4px 0 0 0;">Stöbere in kostenlosen Mediatheken, offiziellen YouTube-Filmkanälen und gemeinfreien Filmklassikern.</p>
+        <h3 style="margin:0;">✨ {html.escape(t('disc_title', lang))}</h3>
+        <p class="muted" style="margin:4px 0 0 0;">{html.escape(t('disc_desc', lang))}</p>
       </div>
     </div>
 
-    <!-- 1. Hauptquellen-Umschalter -->
-    <div class="discover-tabs-bar">
-      <a href="/?tab=discover&source=oerr&preset=spielfilme" class="discover-source-btn {'active' if source=='oerr' else ''}">🏛️ ÖRR Mediathek</a>
-      <a href="/?tab=discover&source=youtube&preset=netzkino" class="discover-source-btn {'active' if source=='youtube' else ''}">🍿 Kostenlose Filmkanäle (YouTube)</a>
-      <a href="/?tab=discover&source=archive&preset=noir" class="discover-source-btn {'active' if source=='archive' else ''}">📜 Archive.org (Klassiker & Perlen)</a>
+    <div class="discover-presets-bar" style="margin-bottom:10px;">
+      <span class="muted" style="font-size:0.8rem; margin-right:4px;">{html.escape(t('region_label', lang))}</span>
+      {region_tabs_discover}
     </div>
 
-    <!-- 2. Kanal-Leiste (bei YouTube) -->
+    <div class="discover-tabs-bar">
+      <a href="/?tab=discover&region={region}&source=oerr&preset=all" class="discover-source-btn {'active' if source=='oerr' else ''}">🏛️ {html.escape(t('src_oerr', lang))}</a>
+      <a href="/?tab=discover&region={region}&source=youtube&preset=all" class="discover-source-btn {'active' if source=='youtube' else ''}">🍿 {html.escape(t('src_youtube', lang))}</a>
+      <a href="/?tab=discover&region={region}&source=archive&preset=noir" class="discover-source-btn {'active' if source=='archive' else ''}">📜 {html.escape(t('src_archive', lang))}</a>
+    </div>
+
+    {arte_lang_pills}
+
     {f'''
     <div class="discover-presets-bar" style="margin-bottom:8px;">
-      <span class="muted" style="font-size:0.8rem; margin-right:4px;">Kanal:</span>
-      <a href="/?tab=discover&source=youtube&preset=all&genre={genre}" class="preset-pill {'active' if preset=='all' else ''}">🎬 Alle Kanäle</a>
-      <a href="/?tab=discover&source=youtube&preset=netzkino&genre={genre}" class="preset-pill {'active' if preset=='netzkino' else ''}">🍿 Netzkino</a>
-      <a href="/?tab=discover&source=youtube&preset=moviedome&genre={genre}" class="preset-pill {'active' if preset=='moviedome' else ''}">🎥 Moviedome DE</a>
-      <a href="/?tab=discover&source=youtube&preset=cinenet&genre={genre}" class="preset-pill {'active' if preset=='cinenet' else ''}">🎞️ CiNENET</a>
-      <a href="/?tab=discover&source=youtube&preset=grjngo&genre={genre}" class="preset-pill {'active' if preset=='grjngo' else ''}">🤠 Grjngo Western</a>
-      <a href="/?tab=discover&source=youtube&preset=screamfest&genre={genre}" class="preset-pill {'active' if preset=='screamfest' else ''}">😱 Screamfest</a>
-      <a href="/?tab=discover&source=youtube&preset=scificentral&genre={genre}" class="preset-pill {'active' if preset=='scificentral' else ''}">🛸 Sci-Fi Central</a>
+      <span class="muted" style="font-size:0.8rem; margin-right:4px;">{html.escape(t('channel_label', lang))}</span>
+      {yt_channel_pills}
     </div>
     ''' if source == 'youtube' else ''}
 
-    <!-- 3. Genre-Leiste (fuer alle Quellen) -->
     <div class="discover-presets-bar" style="margin-bottom:12px;">
-      <span class="muted" style="font-size:0.8rem; margin-right:4px;">Genre:</span>
-      <a href="/?tab=discover&source={source}&preset={preset}&genre=all" class="preset-pill {'active' if genre=='all' else ''}">✨ Alle Genres</a>
-      <a href="/?tab=discover&source={source}&preset={preset}&genre=action" class="preset-pill {'active' if genre=='action' else ''}">💥 Action & Thriller</a>
-      <a href="/?tab=discover&source={source}&preset={preset}&genre=scifi" class="preset-pill {'active' if genre=='scifi' else ''}">🛸 Sci-Fi & Fantasy</a>
-      <a href="/?tab=discover&source={source}&preset={preset}&genre=krimi" class="preset-pill {'active' if genre=='krimi' else ''}">🕵️ Krimi & Spannung</a>
-      <a href="/?tab=discover&source={source}&preset={preset}&genre=horror" class="preset-pill {'active' if genre=='horror' else ''}">😱 Horror & Mystery</a>
-      <a href="/?tab=discover&source={source}&preset={preset}&genre=western" class="preset-pill {'active' if genre=='western' else ''}">🤠 Western</a>
-      <a href="/?tab=discover&source={source}&preset={preset}&genre=comedy" class="preset-pill {'active' if genre=='comedy' else ''}">😂 Komödie</a>
-      <a href="/?tab=discover&source={source}&preset={preset}&genre=drama" class="preset-pill {'active' if genre=='drama' else ''}">🎭 Drama & Arthouse</a>
-      <a href="/?tab=discover&source={source}&preset={preset}&genre=doku" class="preset-pill {'active' if genre=='doku' else ''}">🌍 Dokus</a>
-      {f'<a href="/?tab=discover&source={source}&preset={preset}&genre=kinder" class="preset-pill ' + ('active' if genre=='kinder' else '') + '">👶 Kinder</a>' if source == 'oerr' else ''}
+      <span class="muted" style="font-size:0.8rem; margin-right:4px;">{html.escape(t('genre_label', lang))}</span>
+      <a href="/?tab=discover&region={region}&source={source}&preset={preset}&genre=all" class="preset-pill {'active' if genre=='all' else ''}">✨ {html.escape(t('all_genres', lang))}</a>
+      <a href="/?tab=discover&region={region}&source={source}&preset={preset}&genre=action" class="preset-pill {'active' if genre=='action' else ''}">💥 {html.escape(t('genre_action', lang))}</a>
+      <a href="/?tab=discover&region={region}&source={source}&preset={preset}&genre=scifi" class="preset-pill {'active' if genre=='scifi' else ''}">🛸 {html.escape(t('genre_scifi', lang))}</a>
+      <a href="/?tab=discover&region={region}&source={source}&preset={preset}&genre=krimi" class="preset-pill {'active' if genre=='krimi' else ''}">🕵️ {html.escape(t('genre_krimi', lang))}</a>
+      <a href="/?tab=discover&region={region}&source={source}&preset={preset}&genre=horror" class="preset-pill {'active' if genre=='horror' else ''}">😱 {html.escape(t('genre_horror', lang))}</a>
+      <a href="/?tab=discover&region={region}&source={source}&preset={preset}&genre=western" class="preset-pill {'active' if genre=='western' else ''}">🤠 {html.escape(t('genre_western', lang))}</a>
+      <a href="/?tab=discover&region={region}&source={source}&preset={preset}&genre=comedy" class="preset-pill {'active' if genre=='comedy' else ''}">😂 {html.escape(t('genre_comedy', lang))}</a>
+      <a href="/?tab=discover&region={region}&source={source}&preset={preset}&genre=drama" class="preset-pill {'active' if genre=='drama' else ''}">🎭 {html.escape(t('genre_drama', lang))}</a>
+      <a href="/?tab=discover&region={region}&source={source}&preset={preset}&genre=doku" class="preset-pill {'active' if genre=='doku' else ''}">🌍 {html.escape(t('genre_doku', lang))}</a>
+      {f'<a href="/?tab=discover&region={region}&source={source}&preset={preset}&genre=kinder" class="preset-pill ' + ('active' if genre=='kinder' else '') + f'">👶 {html.escape(t("genre_kinder", lang))}</a>' if source == 'oerr' else ''}
     </div>
 
-    <!-- 4. Schnelle Suche in dieser Quelle -->
     <form method="get" action="/" class="inline-form" style="margin-top:6px;">
       <input type="hidden" name="tab" value="discover">
+      <input type="hidden" name="region" value="{html.escape(region)}">
       <input type="hidden" name="source" value="{html.escape(source)}">
       <input type="hidden" name="preset" value="{html.escape(preset)}">
       <input type="hidden" name="genre" value="{html.escape(genre)}">
-      <input type="text" name="q" value="{html.escape(q)}" placeholder="In dieser Auswahl gezielt suchen (z.B. Western, James Bond, Doku)..." style="min-width:320px;">
-      <button type="submit" class="btn">Stöbern</button>
-      {f'<a href="/?tab=discover&source={source}&preset={preset}&genre={genre}" class="btn-sm" style="background:#4b5563; text-decoration:none; padding:6px 10px;">Filter zurücksetzen</a>' if q else ''}
+      <input type="text" name="q" value="{html.escape(q)}" placeholder="{html.escape(t('disc_search_ph', lang))}" style="min-width:320px;">
+      <button type="submit" class="btn">{html.escape(t('browse_btn', lang))}</button>
+      {f'<a href="/?tab=discover&region={region}&source={source}&preset={preset}&genre={genre}" class="btn-sm" style="background:#4b5563; text-decoration:none; padding:6px 10px;">{html.escape(t("reset_filter", lang))}</a>' if q else ''}
     </form>
   </div>
 
   <div style="display:flex; justify-content:space-between; align-items:center; margin:16px 0 8px 0;">
-    <h4 style="margin:0; font-weight:600; color:#e2e8f0;">{html.escape(discover_title)} ({len(discover_items)} Treffer)</h4>
-    <span class="muted" style="font-size:0.82rem;">⚡ <strong>STRM</strong> = 0 MB Stream | ⬇️ <strong>MP4</strong> = Fester Download</span>
+    <h4 style="margin:0; font-weight:600; color:#e2e8f0;">{html.escape(discover_title)} ({len(discover_items)} {html.escape(t('results_count', lang))})</h4>
+    <span class="muted" style="font-size:0.82rem;">⚡ {html.escape(t('strm_mp4_legend', lang))}</span>
   </div>
 
   <div class="discover-grid">
@@ -4104,13 +4787,18 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
 
   {f'''
   <div class="card" style="margin-bottom:14px;">
-    <h3 style="margin-top:0;">MediathekViewWeb Durchsuchen</h3>
-    <p class="muted" style="margin-top:0;">Durchsuche alle deutschen und internationalen öffentlich-rechtlichen Sender nach Sendungen, Filmen und Dokus.</p>
+    <h3 style="margin-top:0;">{html.escape(t('search_header', lang))}</h3>
+    <p class="muted" style="margin-top:0;">{html.escape(t('search_desc', lang))}</p>
+    <div class="discover-presets-bar" style="margin-bottom:10px;">
+      <span class="muted" style="font-size:0.8rem; margin-right:4px;">{html.escape(t('region_label', lang))}</span>
+      {region_tabs_search}
+    </div>
     <form method="get" action="/" class="inline-form">
       <input type="hidden" name="tab" value="search">
-      <input type="text" name="q" value="{html.escape(q)}" placeholder="Titel, Thema oder Stichwort..." style="min-width:280px;" required>
-      {render_channel_select(channel)}
-      <button type="submit" class="btn">Suchen</button>
+      <input type="hidden" name="region" value="{html.escape(region)}">
+      <input type="text" name="q" value="{html.escape(q)}" placeholder="{html.escape(t('search_ph', lang))}" style="min-width:280px;" required>
+      {render_channel_select(channel) if region == 'dach' else ''}
+      <button type="submit" class="btn">{html.escape(t('search_btn', lang))}</button>
     </form>
     {f"""
     <div style="margin-top:12px; display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
@@ -4130,31 +4818,31 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
   <div class="card" style="margin-bottom:14px;">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
       <div>
-        <strong>Medien-Übersicht</strong>
+        <strong>{html.escape(t("lib_overview", lang))}</strong>
         <span class="muted" style="margin-left:8px;">{len(sorted_shows)} Sendungen/Filme | {count_strm} STRM Streams | {count_mp4} Lokale MP4s</span>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <form method="post" action="/library/cleanup-dead-links" style="display:inline;">
-          <button type="submit" class="btn-sm" style="background:#dc2626; padding:8px 12px; font-weight:600;" title="Prüft alle STRM-Streams und löscht abgelaufene/tote Beiträge von der Festplatte">🧹 Tote Links bereinigen</button>
+          <button type="submit" class="btn-sm" style="background:#dc2626; padding:8px 12px; font-weight:600;" title="Prüft alle STRM-Streams und löscht abgelaufene/tote Beiträge von der Festplatte">🧹 {html.escape(t("cleanup_dead", lang))}</button>
         </form>
         <form method="post" action="/library/cleanup-duplicates" style="display:inline;">
-          <button type="submit" class="btn-sm" style="background:#4b5563; padding:8px 12px; font-weight:600;" title="Bereinigt doppelte Folgen, alte Dateinamen und verwaiste Dateien von der Festplatte">🧹 Duplikate bereinigen</button>
+          <button type="submit" class="btn-sm" style="background:#4b5563; padding:8px 12px; font-weight:600;" title="Bereinigt doppelte Folgen, alte Dateinamen und verwaiste Dateien von der Festplatte">🧹 {html.escape(t("cleanup_dups", lang))}</button>
         </form>
         <form method="post" action="/catalog/sync" style="display:inline;">
-          <button type="submit" class="btn-sync">Katalog jetzt abgleichen</button>
+          <button type="submit" class="btn-sync">{html.escape(t("cat_sync_now", lang))}</button>
         </form>
       </div>
     </div>
   </div>
 
   <div style="display:flex; justify-content:space-between; align-items:center; margin:16px 0 8px 0; flex-wrap:wrap; gap:8px;">
-    <h4 style="margin:0;">Aktive Abonnements ({len(subs)})</h4>
+    <h4 style="margin:0;">{html.escape(t("active_subs", lang))} ({len(subs)})</h4>
     <div style="display:flex; gap:6px;">
       <form method="post" action="/subs/cleanup-inactive" style="display:inline;">
-        <button type="submit" class="btn-sm" style="background:#b91c1c; padding:4px 8px; font-weight:600;" title="Prüft die Festplatte und entfernt automatisch alle verwaisten Abos ohne lokale Dateien">🧹 Inaktive Abos bereinigen</button>
+        <button type="submit" class="btn-sm" style="background:#b91c1c; padding:4px 8px; font-weight:600;" title="Prüft die Festplatte und entfernt automatisch alle verwaisten Abos ohne lokale Dateien">🧹 {html.escape(t("cleanup_inactive_subs", lang))}</button>
       </form>
       <form method="post" action="/subs/clear-all" style="display:inline;" onsubmit="return confirm('Möchtest du wirklich ALLE aktiven Abonnements kündigen?');">
-        <button type="submit" class="btn-sm" style="background:#4b5563; padding:4px 8px;">❌ Alle kündigen</button>
+        <button type="submit" class="btn-sm" style="background:#4b5563; padding:4px 8px;">❌ {html.escape(t("cancel_all_subs", lang))}</button>
       </form>
     </div>
   </div>
@@ -4170,7 +4858,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
   <div class="card" style="margin-bottom:14px; border-left: 3px solid #d97706;">
     <div class="card-head" style="margin-bottom:8px;">
       <div>
-        <strong>Angehaltene Abonnements</strong>
+        <strong>{html.escape(t("paused_subs", lang))}</strong>
         <span class="badge" style="background:#78350f; color:#fde68a; margin-left:6px;">{len(paused_subs)}</span>
         <span class="muted" style="margin-left:8px; font-size:0.83rem;">Pausierte Sendungen. Dateien bleiben auf der Festplatte erhalten.</span>
       </div>
@@ -4185,21 +4873,21 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
 
   <div style="display:flex; justify-content:space-between; align-items:center; margin:20px 0 10px 0; flex-wrap:wrap; gap:10px;">
     <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-      <h4 style="margin:0;">Alle Medienordner (<span id="visibleShowsCount">{len(sorted_shows)}</span>)</h4>
+      <h4 style="margin:0;">{html.escape(t("all_media_folders", lang))} (<span id="visibleShowsCount">{len(sorted_shows)}</span>)</h4>
       <div style="display:inline-flex; gap:4px; background:#1e2430; padding:3px; border-radius:6px;">
-        <span class="muted" style="font-size:0.75rem; padding:4px 6px;">Format:</span>
-        <button type="button" class="filter-tab-btn active" onclick="filterMediaCards('all', this)">Alle</button>
-        <button type="button" class="filter-tab-btn" onclick="filterMediaCards('strm', this)">Nur STRM</button>
-        <button type="button" class="filter-tab-btn" onclick="filterMediaCards('mp4', this)">Nur MP4</button>
+        <span class="muted" style="font-size:0.75rem; padding:4px 6px;">{html.escape(t("format_label", lang))}</span>
+        <button type="button" class="filter-tab-btn active" onclick="filterMediaCards('all', this)">{html.escape(t("filter_all", lang))}</button>
+        <button type="button" class="filter-tab-btn" onclick="filterMediaCards('strm', this)">{html.escape(t("filter_strm", lang))}</button>
+        <button type="button" class="filter-tab-btn" onclick="filterMediaCards('mp4', this)">{html.escape(t("filter_mp4", lang))}</button>
       </div>
       <div style="display:inline-flex; gap:4px; background:#1e2430; padding:3px; border-radius:6px; flex-wrap:wrap;">
-        <span class="muted" style="font-size:0.75rem; padding:4px 6px;">Kategorie:</span>
-        <button type="button" class="cat-filter-btn active" onclick="filterCategoryCards('all', this)">Alle</button>
-        <button type="button" class="cat-filter-btn" onclick="filterCategoryCards('movies', this)">🎬 Spielfilme</button>
-        <button type="button" class="cat-filter-btn" onclick="filterCategoryCards('mediathek', this)">🏛️ ÖRR Serien</button>
+        <span class="muted" style="font-size:0.75rem; padding:4px 6px;">{html.escape(t("cat_filter_label", lang))}</span>
+        <button type="button" class="cat-filter-btn active" onclick="filterCategoryCards('all', this)">{html.escape(t("filter_all", lang))}</button>
+        <button type="button" class="cat-filter-btn" onclick="filterCategoryCards('movies', this)">🎬 {html.escape(t("cat_movies", lang))}</button>
+        <button type="button" class="cat-filter-btn" onclick="filterCategoryCards('mediathek', this)">🏛️ {html.escape(t("cat_oerr", lang))}</button>
         <button type="button" class="cat-filter-btn" onclick="filterCategoryCards('youtube', this)">🍿 YouTube</button>
         <button type="button" class="cat-filter-btn" onclick="filterCategoryCards('archive', this)">📜 Archive.org</button>
-        <button type="button" class="cat-filter-btn" onclick="filterCategoryCards('subs', this)">🔔 Nur Abos</button>
+        <button type="button" class="cat-filter-btn" onclick="filterCategoryCards('subs', this)">🔔 {html.escape(t("cat_subs", lang))}</button>
       </div>
     </div>
     <div style="display:flex; align-items:center; gap:12px;">
@@ -4216,13 +4904,13 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
   <div id="stickyBatchBar" style="display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#1e2430; border:1px solid #3b82f6; box-shadow:0 8px 24px rgba(0,0,0,0.8); padding:10px 20px; border-radius:30px; z-index:9999; align-items:center; gap:16px;">
     <span id="stickyBatchText" style="font-size:0.9rem; font-weight:600; color:#fff;">0 Medienordner ausgewählt</span>
     <button type="button" class="btn-danger-sm" style="background:#dc2626; padding:6px 16px; font-weight:600; border-radius:20px;" onclick="batchDeleteSelectedShows()">🗑️ Ausgewählte löschen</button>
-    <button type="button" onclick="cancelBatchSelection()" style="background:none; border:none; color:#9ca3af; cursor:pointer; font-size:0.85rem;">Abbrechen</button>
+    <button type="button" onclick="cancelBatchSelection()" style="background:none; border:none; color:#9ca3af; cursor:pointer; font-size:0.85rem;">{html.escape(t("cancel", lang))}</button>
   </div>
   ''' if tab == 'library' else ''}
 
   {f'''
   <div class="card">
-    <h3 style="margin-top:0;">System-Einstellungen & Medienserver-Anbindung</h3>
+    <h3 style="margin-top:0;">{html.escape(t("set_header", lang))}</h3>
     <form method="post" action="/settings" class="form-grid" style="max-width:620px;">
       <label>
         Medien-Quelle (Speicherpfad /media):
@@ -4268,7 +4956,20 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
       </div>
 
       <div style="border-top:1px solid #222630; padding-top:12px; margin-top:6px;">
-        <strong style="font-size:0.95rem;">Allgemeine Einstellungen</strong>
+        <strong style="font-size:0.95rem;">{html.escape(t('set_gen_title', lang))}</strong>
+        <label style="margin-top:8px;">
+          {html.escape(t('set_lang', lang))}
+          <select name="ui_language">
+            <option value="en" {'selected' if cfg.get('ui_language','en')=='en' else ''}>English (Default)</option>
+            <option value="de" {'selected' if cfg.get('ui_language','en')=='de' else ''}>Deutsch</option>
+          </select>
+        </label>
+        <label>
+          {html.escape(t('set_default_region', lang))}
+          <select name="default_region">
+            {"".join([f'<option value="{rk}" {"selected" if cfg.get("default_region","dach")==rk else ""}>{rv["flag"]} {html.escape(rv["label"])}</option>' for rk, rv in EUROPEAN_REGIONS.items()])}
+          </select>
+        </label>
         <label style="margin-top:8px;">
           Standard-Modus für neue Importe:
           <select name="default_mode">
@@ -4290,12 +4991,16 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
         </label>
         <label class="chk">
           <input type="checkbox" name="auto_cleanup_expired" {'checked' if cfg.get('auto_cleanup_expired', True) else ''}>
-          Abgelaufene Beiträge automatisch bereinigen
+          {html.escape(t('set_auto_cleanup', lang))}
+        </label>
+        <label class="chk">
+          <input type="checkbox" name="auto_heal_streams" {'checked' if cfg.get('auto_heal_streams', True) else ''}>
+          {html.escape(t('set_auto_heal', lang))}
         </label>
       </div>
 
       <div style="margin-top:12px;">
-        <button type="submit" class="btn">Einstellungen speichern</button>
+        <button type="submit" class="btn">{html.escape(t("set_save_btn", lang))}</button>
       </div>
     </form>
   </div>
@@ -4878,6 +5583,19 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
         el.innerHTML = '<span class="err">✗ Fehler: ' + e + '</span>';
       }}
     }}
+
+    async function setUiLanguage(newLang) {{
+      try {{
+        await fetch('/api/language', {{
+          method: 'POST',
+          headers: {{'Content-Type': 'application/json'}},
+          body: JSON.stringify({{lang: newLang}})
+        }});
+        location.reload();
+      }} catch (e) {{
+        alert('Error switching language: ' + e);
+      }}
+    }}
   </script>
 </body>
 </html>
@@ -4926,9 +5644,12 @@ def route_settings(
     plex_url: str = Form("http://localhost:32400"),
     plex_token: str = Form(""),
     default_mode: str = Form("strm"),
-    sync_interval_hours: int = Form(12),
+    ui_language: str = Form("en"),
+    default_region: str = Form("dach"),
+    sync_interval_hours: int = Form(6),
     use_proxy_in_strm: Optional[str] = Form(None),
-    auto_cleanup_expired: Optional[str] = Form(None)
+    auto_cleanup_expired: Optional[str] = Form(None),
+    auto_heal_streams: Optional[str] = Form(None)
 ):
     cfg = load_config()
     cfg["media_root"] = media_root.strip() or "/media"
@@ -4939,8 +5660,11 @@ def route_settings(
     cfg["plex_url"] = plex_url.strip().rstrip("/")
     cfg["plex_token"] = plex_token.strip()
     cfg["default_mode"] = default_mode
+    cfg["ui_language"] = ui_language if ui_language in ("en", "de") else "en"
+    cfg["default_region"] = default_region if default_region in EUROPEAN_REGIONS else "dach"
     cfg["sync_interval_hours"] = max(1, sync_interval_hours)
     cfg["use_proxy_in_strm"] = bool(use_proxy_in_strm)
     cfg["auto_cleanup_expired"] = bool(auto_cleanup_expired)
+    cfg["auto_heal_streams"] = bool(auto_heal_streams)
     save_config(cfg)
     return RedirectResponse("/?tab=settings", status_code=303)
