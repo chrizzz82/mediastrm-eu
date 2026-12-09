@@ -3,13 +3,16 @@ FROM python:3.12-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     ca-certificates \
+    curl \
+    unzip \
+    && curl -fsSL https://deno.land/install.sh | DENO_INSTALL=/usr/local sh \
     && rm -rf /var/lib/apt/lists/*
 
-RUN pip install --no-cache-dir \
+RUN pip install --no-cache-dir -U \
     fastapi \
     uvicorn \
     requests \
-    yt-dlp \
+    "yt-dlp[default]" \
     python-multipart
 
 WORKDIR /app
