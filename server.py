@@ -17,7 +17,7 @@ import requests
 from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-app = FastAPI(title="Mediathek-STRM v1.6.7.e")
+app = FastAPI(title="Mediathek-STRM v1.6.9.e")
 
 DATA_DIR = Path("/data")
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -378,7 +378,7 @@ DEFAULT_CONFIG = {
 }
 
 
-# I18N & Region definitions for Mediathek-STRM v1.6.7.e
+# I18N & Region definitions for Mediathek-STRM v1.6.9.e
 
 I18N = {
     "en": {
@@ -387,7 +387,7 @@ I18N = {
         "nav_search": "Search",
         "nav_library": "Library",
         "nav_settings": "Settings",
-        "edition_badge": "European Edition (v1.6.7.e)",
+        "edition_badge": "European Edition (v1.6.9.e)",
         "processing": "Processing...",
         "cancel": "Cancel",
         "close_title": "Close (stays closed)",
@@ -625,7 +625,7 @@ I18N = {
         "nav_search": "Mediathek-Suche",
         "nav_library": "Bibliothek",
         "nav_settings": "Einstellungen",
-        "edition_badge": "Europa Edition (v1.6.7.e)",
+        "edition_badge": "Europa Edition (v1.6.9.e)",
         "processing": "Verarbeite...",
         "cancel": "Abbrechen",
         "close_title": "Schließen (bleibt geschlossen)",
@@ -3947,7 +3947,24 @@ def background_loop():
 threading.Thread(target=background_loop, daemon=True).start()
 
 
-@app.get("/play/{entry_id}")
+EU_RESOLVE_DOMAINS = (
+    "youtube.com", "youtu.be", "archive.org",
+    "arte.tv", "rtve.es", "tv.nrk.no", "svtplay.se", "areena.yle.fi",
+    "raiplay.it", "france.tv", "rtp.pt", "vrt.be", "rtl.lu",
+    "ceskatelevize.cz", "vod.tvp.pl",
+)
+
+def _is_direct_media_url(u: str) -> bool:
+    if not u:
+        return False
+    ul = u.lower()
+    if any(ext in ul for ext in (".mp4", ".m3u8", ".mpd", ".ts", ".webm", ".mkv")):
+        return True
+    if any(dom in ul for dom in EU_RESOLVE_DOMAINS):
+        return False
+    return True
+
+@app.api_route("/play/{entry_id}", methods=["GET", "HEAD"])
 def play_proxy(entry_id: str):
     state = load_state()
     clean_id = entry_id.replace(".ts", "").replace(".strm", "")
@@ -3970,22 +3987,28 @@ def play_proxy(entry_id: str):
         if cached.get("expires", 0) > now:
             return RedirectResponse(url=cached["url"], status_code=302, headers={"Access-Control-Allow-Origin": "*"})
 
-    # 2. Direkte URL testen (falls nicht GoogleVideo CDN)
-    if direct and "googlevideo.com" not in direct:
+    # 2. Direkte Stream-URL testen (keine HTML-Seiten, kein GoogleVideo CDN)
+    if direct and "googlevideo.com" not in direct and _is_direct_media_url(direct):
         try:
-            head = requests.head(direct, timeout=3, allow_redirects=True, headers={"User-Agent": USER_AGENT})
-            if head.status_code < 400:
+            head = requests.head(direct, timeout=4, allow_redirects=True, headers={"User-Agent": EU_BROWSER_UA})
+            ctype = (head.headers.get("Content-Type") or "").lower()
+            if head.status_code < 400 and "text/html" not in ctype:
                 stream_cache[entry_id] = {"url": direct, "expires": now + 1800}
                 return RedirectResponse(url=direct, status_code=302, headers={"Access-Control-Allow-Origin": "*"})
         except Exception:
             pass
 
-    # 3. yt-dlp Live-Resolver fuer YouTube, Archive.org oder Web-Quellen
+    # 3. yt-dlp Live-Resolver fuer YouTube, Archive.org und EU-Mediatheken
     target = page_url or direct
-    if target and ("youtube" in target or "youtu.be" in target or "archive.org" in target):
+    if target and any(dom in target.lower() for dom in EU_RESOLVE_DOMAINS):
         try:
-            cmd = ["yt-dlp", "-g", "-f", "best[ext=mp4]/best", "--no-warnings", target]
-            res = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
+            cmd = [
+                "yt-dlp", "-g",
+                "-f", "best[acodec!=none][vcodec!=none]/best[ext=mp4]/best",
+                "--no-warnings", "--no-check-certificates",
+                target,
+            ]
+            res = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
             lines = [ln.strip() for ln in res.stdout.splitlines() if ln.strip().startswith("http")]
             if lines:
                 fresh_url = lines[0]
@@ -3996,8 +4019,8 @@ def play_proxy(entry_id: str):
         except Exception as e:
             print(f"[Resolve Fehler] {entry_id}: {e}")
 
-    if not direct:
-        raise HTTPException(status_code=502, detail="Stream nicht verfuegbar")
+    if not direct or not _is_direct_media_url(direct):
+        raise HTTPException(status_code=502, detail="Stream nicht verfuegbar (evtl. Geoblock oder kein direkter Stream)")
 
     return RedirectResponse(
         url=direct,
@@ -5194,7 +5217,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
         ep_rows = ""
         for ep in eps:
             is_mp4 = (ep.get("mode") == "mp4")
-            ep_mode = '<span class="badge ok" style="background:#065f46; color:#a7f3d0; font-weight:600; padding:3px 8px;">{html.escape(t("lib_dl_badge", lang))}</span>' if is_mp4 else '<span class="badge" style="background:#1e3a8a; color:#bfdbfe; font-weight:500; padding:3px 8px;">{html.escape(t("lib_stream_badge", lang))}</span>'
+            ep_mode = f'<span class="badge ok" style="background:#065f46; color:#a7f3d0; font-weight:600; padding:3px 8px;">{html.escape(t("lib_dl_badge", lang))}</span>' if is_mp4 else f'<span class="badge" style="background:#1e3a8a; color:#bfdbfe; font-weight:500; padding:3px 8px;">{html.escape(t("lib_stream_badge", lang))}</span>'
             up_btn = f'''<button type="button" class="btn-sm" id="btn-dl-{ep['id']}" style="background:#2563eb; padding:3px 8px;" onclick="triggerSingleDownload(\'{ep['id']}\', \'{html.escape(ep.get('title') or '')}\')">⬇️ {html.escape(t("btn_dl_mp4", lang))}</button>''' if not is_mp4 else ""
             export_btn = f'''<button type="button" class="btn-sm" style="background:#059669; padding:3px 8px; font-size:0.78rem;" onclick="exportSingleHardlink(\'{ep['id']}\', \'{html.escape(ep.get('title') or '')}\')" title="Hardlink in Export-Ordner erstellen (0 MB Speicherplatz)">🔗 {html.escape(t("btn_export", lang))}</button>''' if is_mp4 else ""
             del_btn = f'''<button type="button" class="btn-danger-sm" onclick="deleteSingleEpisode(event, \'{ep['id']}\')" title="Diesen {item_label_singular} von der Festplatte löschen">🗑️ {html.escape(t("btn_delete", lang))}</button>'''
@@ -5231,7 +5254,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
 
         prov_tag = s["provider"].lower()
         sub_tag = 'true' if s.get('has_sub') else 'false'
-        sub_badge = '<span class="badge" style="background:#78350f; color:#fde68a; font-weight:600;">🔔 {html.escape(t("lbl_subscribed", lang))}</span>' if s.get('has_sub') else ''
+        sub_badge = f'<span class="badge" style="background:#78350f; color:#fde68a; font-weight:600;">🔔 {html.escape(t("lbl_subscribed", lang))}</span>' if s.get('has_sub') else ''
 
         shows_cards_html += f'''
         <div class="card show-card" data-mode="{card_mode}" data-provider="{prov_tag}" data-movie="{'true' if is_movie_grp else 'false'}" data-sub="{sub_tag}" style="margin-bottom:12px; {card_border_style}">
