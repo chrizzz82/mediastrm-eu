@@ -17,7 +17,9 @@ import requests
 from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-app = FastAPI(title="Mediathek-STRM v1.7.1.e")
+APP_VERSION = "1.7.2.e"
+
+app = FastAPI(title=f"Mediathek-STRM v{APP_VERSION}")
 
 DATA_DIR = Path("/data")
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -25,7 +27,7 @@ CONFIG_FILE = DATA_DIR / "config.json"
 STATE_FILE = DATA_DIR / "state.json"
 
 MVW_API_URL = "https://mediathekviewweb.de/api/query"
-USER_AGENT = "Mediathek-STRM/1.6.5.e (Jellyfin Companion; European Edition)"
+USER_AGENT = f"Mediathek-STRM/{APP_VERSION} (Jellyfin Companion; European Edition)"
 
 state_lock = threading.Lock()
 stream_cache: Dict[str, dict] = {}
@@ -378,7 +380,7 @@ DEFAULT_CONFIG = {
 }
 
 
-# I18N & Region definitions for Mediathek-STRM v1.7.1.e
+# I18N & Region definitions for Mediathek-STRM
 
 I18N = {
     "en": {
@@ -387,7 +389,7 @@ I18N = {
         "nav_search": "Search",
         "nav_library": "Library",
         "nav_settings": "Settings",
-        "edition_badge": "European Edition (v1.7.1.e)",
+        "edition_badge": f"European Edition (v{APP_VERSION})",
         "processing": "Processing...",
         "cancel": "Cancel",
         "close_title": "Close (stays closed)",
@@ -625,7 +627,7 @@ I18N = {
         "nav_search": "Mediathek-Suche",
         "nav_library": "Bibliothek",
         "nav_settings": "Einstellungen",
-        "edition_badge": "Europa Edition (v1.7.1.e)",
+        "edition_badge": f"Europa Edition (v{APP_VERSION})",
         "processing": "Verarbeite...",
         "cancel": "Abbrechen",
         "close_title": "Schließen (bleibt geschlossen)",
@@ -6130,14 +6132,16 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
 
   <script>
     const UI = {json.dumps(I18N.get(lang, I18N["en"]))};
-    function showInstantProgress(msg) {{
+    window.instantHoldUntil = 0;
+    function showInstantProgress(msg, holdMs) {{
       sessionStorage.removeItem('progressBoxDismissed');
       window.progressBoxDismissed = false;
+      window.instantHoldUntil = holdMs ? (Date.now() + holdMs) : 0;
       const box = document.getElementById('progressBox');
       if (box) {{
         box.style.display = 'block';
         document.getElementById('progressText').innerText = msg || UI.processing;
-        document.getElementById('progressFill').style.width = '35%';
+        document.getElementById('progressFill').style.width = holdMs ? '100%' : '35%';
       }}
     }}
 
@@ -6233,7 +6237,10 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
                 }}, 3500);
               }}
             }} else if (!hideTimeout && box.style.display === 'block') {{
-              box.style.display = 'none';
+              if (!window.instantHoldUntil || Date.now() >= window.instantHoldUntil) {{
+                window.instantHoldUntil = 0;
+                box.style.display = 'none';
+              }}
             }}
           }}
         }}
@@ -6429,18 +6436,36 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
 
     async function testStreamEntry(btn, entryId) {{
       const orig = btn.innerText;
+      const origBg = btn.style.background;
       btn.disabled = true;
       btn.innerText = '⏳ ...';
+      let resultOk = null;
+      let resultMsg = '';
       try {{
         const res = await fetch('/api/test-stream/' + entryId);
         const d = await res.json();
-        showInstantProgress((d.ok ? '✅ ' : '❌ ') + d.msg);
-        if (!d.ok) alert('❌ ' + d.msg);
+        resultOk = !!d.ok;
+        resultMsg = d.msg || '';
+        showInstantProgress((d.ok ? '✅ ' : '❌ ') + resultMsg, 6500);
+        btn.title = resultMsg;
+        if (!d.ok) alert('❌ ' + resultMsg);
       }} catch (e) {{
+        resultOk = false;
+        resultMsg = String(e);
+        showInstantProgress('❌ Test-Fehler: ' + resultMsg, 6500);
         alert('Test-Fehler: ' + e);
       }} finally {{
         btn.disabled = false;
-        btn.innerText = orig;
+        if (resultOk !== null) {{
+          btn.innerText = resultOk ? '✅ OK' : '❌ Fehler';
+          btn.style.background = resultOk ? '#15803d' : '#dc2626';
+          setTimeout(() => {{
+            btn.innerText = orig;
+            btn.style.background = origBg || '#334155';
+          }}, 5000);
+        }} else {{
+          btn.innerText = orig;
+        }}
       }}
     }}
 
