@@ -17,7 +17,7 @@ import requests
 from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-app = FastAPI(title="Mediathek-STRM v1.6.4.e")
+app = FastAPI(title="Mediathek-STRM v1.6.5.e")
 
 DATA_DIR = Path("/data")
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -25,7 +25,7 @@ CONFIG_FILE = DATA_DIR / "config.json"
 STATE_FILE = DATA_DIR / "state.json"
 
 MVW_API_URL = "https://mediathekviewweb.de/api/query"
-USER_AGENT = "Mediathek-STRM/1.6.4.e (Jellyfin Companion; European Edition)"
+USER_AGENT = "Mediathek-STRM/1.6.5.e (Jellyfin Companion; European Edition)"
 
 state_lock = threading.Lock()
 stream_cache: Dict[str, dict] = {}
@@ -378,7 +378,7 @@ DEFAULT_CONFIG = {
 }
 
 
-# I18N & Region definitions for Mediathek-STRM v1.6.4.e
+# I18N & Region definitions for Mediathek-STRM v1.6.5.e
 
 I18N = {
     "en": {
@@ -387,7 +387,7 @@ I18N = {
         "nav_search": "Search",
         "nav_library": "Library",
         "nav_settings": "Settings",
-        "edition_badge": "European Edition (v1.6.4.e)",
+        "edition_badge": "European Edition (v1.6.5.e)",
         "processing": "Processing...",
         "cancel": "Cancel",
         "close_title": "Close (stays closed)",
@@ -624,7 +624,7 @@ I18N = {
         "nav_search": "Mediathek-Suche",
         "nav_library": "Bibliothek",
         "nav_settings": "Einstellungen",
-        "edition_badge": "Europa Edition (v1.6.4.e)",
+        "edition_badge": "Europa Edition (v1.6.5.e)",
         "processing": "Verarbeite...",
         "cancel": "Abbrechen",
         "close_title": "Schließen (bleibt geschlossen)",
@@ -1498,6 +1498,63 @@ def query_youtube_films(query: str, limit: int = 24, channel_preset: str = "all"
     allowed_uploaders_region.extend(reg_cfg.get("extra_uploaders", []))
 
     raw_q = (query or "").strip()
+
+    # Direct YouTube URL support (video, shorts, live, or playlist/channel)
+    if raw_q.lower().startswith(("http://", "https://")) and ("youtube.com" in raw_q.lower() or "youtu.be" in raw_q.lower()):
+        is_single = any(k in raw_q.lower() for k in ("watch?v=", "youtu.be/", "/shorts/", "/live/"))
+        cmd = [
+            "yt-dlp",
+            "--dump-single-json",
+            "--no-warnings",
+            "--no-check-certificates",
+        ]
+        if is_single:
+            cmd.append("--no-playlist")
+        else:
+            cmd.extend(["--flat-playlist", "--playlist-end", str(limit)])
+        cmd.append(raw_q)
+
+        direct_items = []
+        try:
+            res = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+            if res.returncode == 0 and res.stdout.strip():
+                data = json.loads(res.stdout)
+                entries = data.get("entries") if isinstance(data, dict) and "entries" in data else [data]
+                seen_ids = set()
+                for e in (entries or []):
+                    if not e:
+                        continue
+                    y_id = e.get("id") or ""
+                    raw_title = e.get("title") or "YouTube Video"
+                    dedup_key = y_id or raw_title.lower()
+                    if dedup_key in seen_ids:
+                        continue
+                    seen_ids.add(dedup_key)
+                    uploader = e.get("uploader") or e.get("channel") or "YouTube"
+                    desc = e.get("description") or ""
+                    dur = e.get("duration") or 0
+                    clean_title = clean_movie_display_title(raw_title, desc) or raw_title
+                    thumb = e.get("thumbnail") or ("https" + f"://i.ytimg.com/vi/{y_id}/hqdefault.jpg" if y_id else "")
+                    v_url = ("https" + f"://www.youtube.com/watch?v={y_id}") if y_id else (e.get("webpage_url") or raw_q)
+                    year = extract_movie_production_year(clean_title, desc)
+                    direct_items.append({
+                        "id": y_id or make_entry_id(f"yt_{clean_title}"),
+                        "title": clean_title,
+                        "raw_title": raw_title,
+                        "channel": uploader,
+                        "year": year,
+                        "duration": dur,
+                        "thumbnail": thumb,
+                        "url": v_url,
+                        "description": desc,
+                        "source": "youtube"
+                    })
+                    if len(direct_items) >= limit:
+                        break
+        except Exception as err:
+            print(f"[YouTube Direct URL Error] {err}")
+        return direct_items
+
     search_terms = []
 
     if channel_preset != "all" and channel_preset in yt_channels_map:
@@ -4491,6 +4548,8 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
     discover_cards_html = ""
     reg_info = EUROPEAN_REGIONS.get(region, EUROPEAN_REGIONS["dach"])
     if tab == "discover":
+        if q.strip().lower().startswith(("http://", "https://")) and ("youtube.com" in q.lower() or "youtu.be" in q.lower()):
+            source = "youtube"
         if source == "youtube":
             yt_chans = reg_info.get("yt_channels", {})
             chan_prefix = yt_chans[preset][0] if preset in yt_chans else ""
