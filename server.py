@@ -17,7 +17,7 @@ import requests
 from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-app = FastAPI(title="Mediathek-STRM v1.6.9.e")
+app = FastAPI(title="Mediathek-STRM v1.7.1.e")
 
 DATA_DIR = Path("/data")
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -378,7 +378,7 @@ DEFAULT_CONFIG = {
 }
 
 
-# I18N & Region definitions for Mediathek-STRM v1.6.9.e
+# I18N & Region definitions for Mediathek-STRM v1.7.1.e
 
 I18N = {
     "en": {
@@ -387,7 +387,7 @@ I18N = {
         "nav_search": "Search",
         "nav_library": "Library",
         "nav_settings": "Settings",
-        "edition_badge": "European Edition (v1.6.9.e)",
+        "edition_badge": "European Edition (v1.7.1.e)",
         "processing": "Processing...",
         "cancel": "Cancel",
         "close_title": "Close (stays closed)",
@@ -625,7 +625,7 @@ I18N = {
         "nav_search": "Mediathek-Suche",
         "nav_library": "Bibliothek",
         "nav_settings": "Einstellungen",
-        "edition_badge": "Europa Edition (v1.6.9.e)",
+        "edition_badge": "Europa Edition (v1.7.1.e)",
         "processing": "Verarbeite...",
         "cancel": "Abbrechen",
         "close_title": "Schließen (bleibt geschlossen)",
@@ -3726,7 +3726,7 @@ def run_show_download_all(show_name: str):
 
     try:
         st = load_state()
-        is_all_movies = (show_name in ("🎬 Spielfilme", "__movies__", "Spielfilme") or clean_target in ("spielfilme", "filme"))
+        is_all_movies = (show_name in ("🎬 Spielfilme", "🎬 Movies", "__movies__", "Spielfilme", "Movies") or clean_target in ("spielfilme", "filme", "movies"))
         to_download = []
         for eid, entry in st.get("entries", {}).items():
             if is_all_movies:
@@ -3964,6 +3964,80 @@ def _is_direct_media_url(u: str) -> bool:
         return False
     return True
 
+def _check_stream_url_range(url: str) -> tuple:
+    """Checks a direct stream URL using GET Range: bytes=0-0 instead of HEAD (many CDNs block HEAD)."""
+    try:
+        r = requests.get(
+            url,
+            headers={"User-Agent": EU_BROWSER_UA, "Range": "bytes=0-0"},
+            stream=True,
+            timeout=5,
+            allow_redirects=True,
+        )
+        status = r.status_code
+        ctype = (r.headers.get("Content-Type") or "").lower()
+        r.close()
+        if status < 400 and "text/html" not in ctype:
+            return True, f"HTTP {status}"
+        return False, f"HTTP {status} ({ctype or 'unknown'})"
+    except Exception as e:
+        return False, str(e)
+
+
+def _resolve_stream_for_entry(entry_id: str, entry: dict, state: dict, use_cache: bool = True) -> tuple:
+    """Resolves a playable stream URL for an entry. Returns (url_or_None, diagnostic_msg)."""
+    direct = entry.get("direct_url") or ""
+    page_url = entry.get("page_url") or ""
+    now = time.time()
+
+    # 1. Stream-Cache pruefen (30 Minuten gueltig)
+    if use_cache and entry_id in stream_cache:
+        cached = stream_cache[entry_id]
+        if cached.get("expires", 0) > now and cached.get("url"):
+            return cached["url"], "OK (Cache)"
+
+    # 2. Direkte Stream-URL testen (GET Range statt HEAD, keine HTML-Seiten, kein GoogleVideo CDN)
+    if direct and "googlevideo.com" not in direct and _is_direct_media_url(direct):
+        ok, diag = _check_stream_url_range(direct)
+        if ok:
+            stream_cache[entry_id] = {"url": direct, "expires": now + 1800}
+            return direct, f"OK ({diag})"
+
+    # 3. yt-dlp Live-Resolver fuer YouTube, Archive.org und EU-Mediatheken
+    target = page_url or direct
+    last_err = ""
+    if target and any(dom in target.lower() for dom in EU_RESOLVE_DOMAINS):
+        try:
+            cmd = [
+                "yt-dlp", "-g",
+                "-f", "best[acodec!=none][vcodec!=none]/best[ext=mp4]/best",
+                "--no-warnings", "--no-check-certificates",
+                "--user-agent", EU_BROWSER_UA,
+                target,
+            ]
+            res = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
+            lines = [ln.strip() for ln in res.stdout.splitlines() if ln.strip().startswith("http")]
+            if lines:
+                fresh_url = lines[0]
+                stream_cache[entry_id] = {"url": fresh_url, "expires": now + 1800}
+                entry["direct_url"] = fresh_url
+                save_state(state)
+                ok_r, diag_r = _check_stream_url_range(fresh_url)
+                return fresh_url, f"OK via yt-dlp ({diag_r if ok_r else 'resolved'})"
+            err_txt = (res.stderr or "").strip()
+            if err_txt:
+                last_err = err_txt.splitlines()[-1][:180]
+                print(f"[Resolve yt-dlp stderr] {entry_id}: {last_err}")
+        except Exception as e:
+            last_err = str(e)
+            print(f"[Resolve Fehler] {entry_id}: {e}")
+
+    if direct and _is_direct_media_url(direct):
+        return direct, f"Fallback direct ({last_err})" if last_err else "Fallback direct"
+
+    return None, last_err or "Kein direkter Stream verfuegbar (evtl. Geoblock oder DRM)"
+
+
 @app.api_route("/play/{entry_id}", methods=["GET", "HEAD"])
 def play_proxy(entry_id: str):
     state = load_state()
@@ -3977,56 +4051,32 @@ def play_proxy(entry_id: str):
     if not entry:
         raise HTTPException(status_code=404, detail="Eintrag nicht gefunden")
 
-    direct = entry.get("direct_url") or ""
-    page_url = entry.get("page_url") or ""
-    now = time.time()
-
-    # 1. Stream-Cache pruefen (30 Minuten gueltig)
-    if entry_id in stream_cache:
-        cached = stream_cache[entry_id]
-        if cached.get("expires", 0) > now:
-            return RedirectResponse(url=cached["url"], status_code=302, headers={"Access-Control-Allow-Origin": "*"})
-
-    # 2. Direkte Stream-URL testen (keine HTML-Seiten, kein GoogleVideo CDN)
-    if direct and "googlevideo.com" not in direct and _is_direct_media_url(direct):
-        try:
-            head = requests.head(direct, timeout=4, allow_redirects=True, headers={"User-Agent": EU_BROWSER_UA})
-            ctype = (head.headers.get("Content-Type") or "").lower()
-            if head.status_code < 400 and "text/html" not in ctype:
-                stream_cache[entry_id] = {"url": direct, "expires": now + 1800}
-                return RedirectResponse(url=direct, status_code=302, headers={"Access-Control-Allow-Origin": "*"})
-        except Exception:
-            pass
-
-    # 3. yt-dlp Live-Resolver fuer YouTube, Archive.org und EU-Mediatheken
-    target = page_url or direct
-    if target and any(dom in target.lower() for dom in EU_RESOLVE_DOMAINS):
-        try:
-            cmd = [
-                "yt-dlp", "-g",
-                "-f", "best[acodec!=none][vcodec!=none]/best[ext=mp4]/best",
-                "--no-warnings", "--no-check-certificates",
-                target,
-            ]
-            res = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
-            lines = [ln.strip() for ln in res.stdout.splitlines() if ln.strip().startswith("http")]
-            if lines:
-                fresh_url = lines[0]
-                stream_cache[entry_id] = {"url": fresh_url, "expires": now + 1800}
-                entry["direct_url"] = fresh_url
-                save_state(state)
-                return RedirectResponse(url=fresh_url, status_code=302, headers={"Access-Control-Allow-Origin": "*"})
-        except Exception as e:
-            print(f"[Resolve Fehler] {entry_id}: {e}")
-
-    if not direct or not _is_direct_media_url(direct):
-        raise HTTPException(status_code=502, detail="Stream nicht verfuegbar (evtl. Geoblock oder kein direkter Stream)")
+    resolved_url, diag = _resolve_stream_for_entry(entry_id, entry, state, use_cache=True)
+    if not resolved_url:
+        raise HTTPException(status_code=502, detail=f"Stream nicht verfuegbar: {diag}")
 
     return RedirectResponse(
-        url=direct,
+        url=resolved_url,
         status_code=302,
         headers={"Access-Control-Allow-Origin": "*"}
     )
+
+
+@app.get("/api/test-stream/{entry_id}")
+def api_test_stream(entry_id: str):
+    state = load_state()
+    entry = state.get("entries", {}).get(entry_id)
+    if not entry:
+        return {"ok": False, "msg": "Eintrag nicht gefunden."}
+    if entry.get("mode") == "mp4":
+        fp = Path(entry.get("file_path") or "")
+        if fp.exists():
+            mb = round(fp.stat().st_size / (1024 * 1024), 1)
+            return {"ok": True, "msg": f"Lokale MP4 vorhanden ({mb} MB)"}
+    url, diag = _resolve_stream_for_entry(entry_id, entry, state, use_cache=False)
+    if url:
+        return {"ok": True, "msg": f"Stream OK ({diag})", "url": url[:120]}
+    return {"ok": False, "msg": f"Stream fehlgeschlagen: {diag}"}
 
 
 
@@ -4225,9 +4275,10 @@ def route_cleanup_duplicates():
 
 
 
-def safe_remove_path(p: Path):
+def safe_remove_path(p: Path) -> bool:
     if not p.exists():
-        return
+        return True
+    ok = True
     try:
         if p.is_dir():
             for child in p.rglob("*"):
@@ -4239,7 +4290,11 @@ def safe_remove_path(p: Path):
                 os.chmod(p, 0o777)
             except Exception:
                 pass
-            shutil.rmtree(p, ignore_errors=True)
+            def _on_err(func, path, exc_info):
+                nonlocal ok
+                ok = False
+                print(f"[Delete Error] {path}: {exc_info[1]}")
+            shutil.rmtree(p, onerror=_on_err)
         else:
             try:
                 os.chmod(p, 0o777)
@@ -4247,7 +4302,9 @@ def safe_remove_path(p: Path):
                 pass
             p.unlink(missing_ok=True)
     except Exception as e:
+        ok = False
         print(f"[Delete Warning] {p}: {e}")
+    return ok and not p.exists()
 
 def run_delete_entry_task(entry_id: str):
     progress_state.update({
@@ -4325,7 +4382,7 @@ def run_delete_show_task(show_name: str, direct_dir: str = ""):
         clean_target = re.sub(r"\s*\([^\)]+\)$", "", show_name).strip().lower()
         safe_show = sanitize_filename(show_name).lower()
         clean_safe_show = sanitize_filename(clean_target).lower()
-        is_all_movies = (show_name in ("🎬 Spielfilme", "__movies__", "Spielfilme") or clean_target in ("spielfilme", "filme"))
+        is_all_movies = (show_name in ("🎬 Spielfilme", "🎬 Movies", "__movies__", "Spielfilme", "Movies") or clean_target in ("spielfilme", "filme", "movies"))
 
         # Direktes Verzeichnis loeschen, falls uebergeben
         if direct_dir and not is_all_movies:
@@ -4373,7 +4430,8 @@ def run_delete_show_task(show_name: str, direct_dir: str = ""):
         time.sleep(0.3)
 
         for sdir in show_dirs_to_clean:
-            safe_remove_path(sdir)
+            if sdir != media_root and sdir != (media_root / "Filme") and sdir != (media_root / "Serien"):
+                safe_remove_path(sdir)
 
         # 2. Festplatte vollstaendig und rekursiv nach passenden Ordnern durchsuchen
         if media_root.exists():
@@ -4403,7 +4461,8 @@ def run_delete_show_task(show_name: str, direct_dir: str = ""):
         progress_state["active"] = False
 
 
-def run_delete_batch_shows_task(show_names: List[str]):
+def run_delete_batch_shows_task(show_names: List[str], dir_paths: List[str] = None):
+    dir_paths = dir_paths or []
     progress_state.update({
         "active": True,
         "percent": 10,
@@ -4417,10 +4476,11 @@ def run_delete_batch_shows_task(show_names: List[str]):
         for idx, s_name in enumerate(show_names, start=1):
             if cancel_requested.is_set():
                 break
+            d_path = dir_paths[idx - 1] if (idx - 1) < len(dir_paths) else ""
             progress_state["current"] = f"Lösche ({idx}/{len(show_names)}): {s_name}"
             progress_state["done"] = idx
             progress_state["percent"] = int((idx / len(show_names)) * 100)
-            run_delete_show_task(s_name)
+            run_delete_show_task(s_name, direct_dir=d_path)
             deleted_count += 1
         progress_state["last_msg"] = f"{deleted_count} {t('prog_del_batch_done', get_lang())}"
     except Exception as e:
@@ -4462,9 +4522,10 @@ def api_delete_entry(entry_id: str):
 @app.post("/api/delete-shows/batch")
 def api_delete_shows_batch(payload: dict):
     show_names = payload.get("shows", [])
+    dir_paths = payload.get("dirs", [])
     if not show_names:
         return {"ok": False, "msg": t("api_no_shows", get_lang())}
-    threading.Thread(target=run_delete_batch_shows_task, args=(show_names,), daemon=True).start()
+    threading.Thread(target=run_delete_batch_shows_task, args=(show_names, dir_paths), daemon=True).start()
     return {"ok": True, "msg": f"Löschung von {len(show_names)} Sendungen gestartet."}
 
 
@@ -4519,62 +4580,73 @@ def api_import_discover(payload: dict):
 
     cfg = load_config()
     media_root = Path(cfg.get("media_root", "/media"))
-    target_category_dir = media_root / "Filme"
+    req_cat = sanitize_filename((payload.get("category") or "Filme").strip()) or "Filme"
+    if req_cat not in ("Filme", "Serien", "Dokus", "Kinder", "Wissen", "Krimis", "News"):
+        req_cat = "Filme"
+    is_movie_item = (req_cat == "Filme")
+    target_category_dir = media_root / req_cat
     target_category_dir.mkdir(parents=True, exist_ok=True)
 
     # 1. ÖRR Mediathek Item
     if source == "oerr" and raw_item:
         try:
-            # Falls MP4 gewuenscht, zunaechst als STRM eintragen und dann sofort in die Download-Queue einreihen
-            # Damit laeuft der Download im Hintergrund mit Live-Prozent und blockiert nicht den Request!
             import_mediathek_items(
                 show_title=title,
                 channel=channel,
                 items=[raw_item],
                 mode="strm",
                 subscribe=False,
-                category="Filme",
-                is_movie=True,
+                category=req_cat,
+                is_movie=is_movie_item,
                 provider="Mediathek"
             )
             trigger_media_servers_refresh(cfg)
 
             if mode == "mp4":
-                # Finde den erstellten Eintrag und starte Download
                 st = load_state()
                 clean_title_no_year = re.sub(r'\s*\(\d{4}\)$', '', title).strip()
                 for eid, entry in st.get("entries", {}).items():
-                    if entry.get("title") == clean_title_no_year and entry.get("category") == "Filme":
+                    if entry.get("title") == clean_title_no_year and entry.get("category") == req_cat:
                         download_executor.submit(download_single_entry_mp4, entry)
                         break
                 return {"ok": True, "msg": f"{title}: {t('api_dl_started', get_lang())}"}
 
-            return {"ok": True, "msg": f"'{title}' erfolgreich als 0-MB-STRM in die Filmsammlung importiert!"}
+            return {"ok": True, "msg": f"'{title}' erfolgreich als 0-MB-STRM nach {req_cat} importiert!"}
         except Exception as e:
             return {"ok": False, "msg": f"{t('api_import_err', get_lang())} {e}"}
 
-    # 2. YouTube oder Archive.org Film
+    # 2. YouTube, Archive.org oder EU-Broadcaster
     clean_title_no_year = re.sub(r'\s*\(\d{4}\)$', '', title).strip()
-    folder_name = sanitize_filename(f"{clean_title_no_year} ({year})" if year else clean_title_no_year)
-    movie_dir = target_category_dir / folder_name
-    movie_dir.mkdir(parents=True, exist_ok=True)
+    if is_movie_item:
+        folder_name = sanitize_filename(f"{clean_title_no_year} ({year})" if year else clean_title_no_year)
+        item_dir = target_category_dir / folder_name
+        item_dir.mkdir(parents=True, exist_ok=True)
+        base_name = folder_name
+        base_path = item_dir / base_name
+        art_dir = item_dir
+    else:
+        show_folder = sanitize_filename(clean_title_no_year)
+        art_dir = target_category_dir / show_folder
+        season_dir = art_dir / "Season 01"
+        season_dir.mkdir(parents=True, exist_ok=True)
+        base_name = f"{sanitize_filename(clean_title_no_year, max_len=50)} - S01E01 - {sanitize_filename(clean_title_no_year, max_len=70)}"
+        base_path = season_dir / base_name
+        write_tvshow_nfo(art_dir, title=clean_title_no_year, studio=channel, plot=description)
 
-    base_name = folder_name
-    base_path = movie_dir / base_name
-    entry_id = make_entry_id(f"{source}_{sanitize_filename(clean_title_no_year)}_{year}")
+    entry_id = make_entry_id(f"{source}_{req_cat}_{sanitize_filename(clean_title_no_year)}_{year}")
 
     state = load_state()
     entry = {
         "id": entry_id,
         "show": clean_title_no_year,
         "title": clean_title_no_year,
-        "category": "Filme",
+        "category": req_cat,
         "channel": channel,
         "base_path": str(base_path),
         "file_path": str(base_path.with_suffix(".strm")),
         "mode": mode,
-        "is_movie": True,
-        "provider": "YouTube" if source == "youtube" else ("Archive.org" if source == "archive" else "Web"),
+        "is_movie": is_movie_item,
+        "provider": "YouTube" if source == "youtube" else ("Archive.org" if source == "archive" else ("Broadcaster" if source == "eu_broadcaster" else "Web")),
         "page_url": url,
         "direct_url": payload.get("direct_download") or url,
         "imported_at": time.time()
@@ -4582,25 +4654,42 @@ def api_import_discover(payload: dict):
 
     # Cover / Poster herunterladen
     if thumbnail and thumbnail.startswith("http"):
-        poster_file = movie_dir / "poster.jpg"
+        poster_file = art_dir / "poster.jpg"
         if not poster_file.exists():
             try:
-                r_img = requests.get(thumbnail, headers={"User-Agent": USER_AGENT}, timeout=8)
+                r_img = requests.get(thumbnail, headers={"User-Agent": EU_BROWSER_UA}, timeout=8)
                 if r_img.status_code == 200 and len(r_img.content) > 1000:
                     poster_file.write_bytes(r_img.content)
+                    if not is_movie_item:
+                        for extra_art in ("backdrop.jpg", "season01-poster.jpg"):
+                            ep_art = art_dir / extra_art
+                            if not ep_art.exists():
+                                ep_art.write_bytes(r_img.content)
             except Exception as img_err:
                 print(f"[Poster Download Error] {img_err}")
 
     # NFO-Metadaten schreiben
-    write_movie_nfo(
-        base_path.with_suffix(".nfo"),
-        title=clean_title_no_year,
-        plot=description,
-        aired=f"{year}-01-01" if year else "",
-        studio=channel,
-        runtime_min=duration_min,
-        year=year
-    )
+    if is_movie_item:
+        write_movie_nfo(
+            base_path.with_suffix(".nfo"),
+            title=clean_title_no_year,
+            plot=description,
+            aired=f"{year}-01-01" if year else "",
+            studio=channel,
+            runtime_min=duration_min,
+            year=year
+        )
+    else:
+        write_episode_nfo(
+            base_path.with_suffix(".nfo"),
+            title=clean_title_no_year,
+            season=1,
+            episode=1,
+            plot=description,
+            aired=f"{year}-01-01" if year else "",
+            studio=channel,
+            runtime_min=duration_min
+        )
 
     if mode == "strm":
         strm_file = base_path.with_suffix(".strm")
@@ -4673,7 +4762,7 @@ def api_export_hardlink(payload: dict):
 
     elif show_name:
         clean_target = re.sub(r"\s*\([^\)]+\)$", "", show_name).strip().lower()
-        is_all_movies = (show_name in ("🎬 Spielfilme", "__movies__", "Spielfilme") or clean_target in ("spielfilme", "filme"))
+        is_all_movies = (show_name in ("🎬 Spielfilme", "🎬 Movies", "__movies__", "Spielfilme", "Movies") or clean_target in ("spielfilme", "filme", "movies"))
         count = 0
         for e in entries.values():
             if is_all_movies:
@@ -5018,6 +5107,22 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
                 safe_item = dict(item)
                 payload_b64 = base64.b64encode(json.dumps(safe_item).encode('utf-8')).decode('ascii')
 
+                if genre == "doku":
+                    default_disc_cat = "Dokus"
+                elif source in ("youtube", "archive"):
+                    default_disc_cat = "Dokus" if preset == "free" else "Filme"
+                elif i_dur_sec and i_dur_sec >= 3900:
+                    default_disc_cat = "Filme"
+                elif genre in ("action", "scifi", "horror", "western", "comedy", "drama"):
+                    default_disc_cat = "Filme"
+                else:
+                    default_disc_cat = "Serien"
+
+                cat_opts_html = "".join(
+                    f'<option value="{cv}" {"selected" if default_disc_cat == cv else ""}>{cl}</option>'
+                    for cv, cl in [("Filme", "📁 Filme"), ("Serien", "📁 Serien"), ("Dokus", "📁 Dokus")]
+                )
+
                 thumb_img = f'<img src="{html.escape(i_thumb)}" alt="{html.escape(i_title)}" class="discover-poster" loading="lazy" onerror="this.style.display=\'none\';">' if i_thumb else '<div class="discover-poster" style="display:flex; align-items:center; justify-content:center; color:#475569; font-size:2rem;">🎬</div>'
 
                 discover_cards_html += f"""
@@ -5034,6 +5139,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
                       <div class="discover-desc">{html.escape(i_desc)}</div>
                     </div>
                     <div class="discover-actions">
+                      <select class="discover-cat-select" style="grid-column:1 / -1; width:100%; background:#0f172a; color:#e2e8f0; border:1px solid #334155; border-radius:4px; padding:4px 6px; font-size:0.78rem; margin-bottom:2px;">{cat_opts_html}</select>
                       {f'<button type="button" class="discover-btn-dl" style="grid-column:1 / -1; width:100%; padding:8px 10px; font-size:0.84rem; font-weight:600; display:flex; align-items:center; justify-content:center; gap:6px;" data-payload="{payload_b64}" onclick="importDiscoverCard(this, \'mp4\')" title="{html.escape(t("dl_mp4_title", lang))}">⬇️ {html.escape(t("dl_movie_mp4", lang))}</button>' if source == 'youtube' else f'<button type="button" class="discover-btn-strm" data-payload="{payload_b64}" onclick="importDiscoverCard(this, \'strm\')" title="{html.escape(t("dl_strm_title", lang))}">⚡ STRM</button><button type="button" class="discover-btn-dl" data-payload="{payload_b64}" onclick="importDiscoverCard(this, \'mp4\')" title="{html.escape(t("dl_mp4_title", lang))}">⬇️ MP4</button>'}
                     </div>
                   </div>
@@ -5218,6 +5324,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
         for ep in eps:
             is_mp4 = (ep.get("mode") == "mp4")
             ep_mode = f'<span class="badge ok" style="background:#065f46; color:#a7f3d0; font-weight:600; padding:3px 8px;">{html.escape(t("lib_dl_badge", lang))}</span>' if is_mp4 else f'<span class="badge" style="background:#1e3a8a; color:#bfdbfe; font-weight:500; padding:3px 8px;">{html.escape(t("lib_stream_badge", lang))}</span>'
+            test_btn = f'''<button type="button" class="btn-sm" style="background:#334155; padding:3px 8px;" onclick="testStreamEntry(this, \'{ep['id']}\')" title="Stream-URL & Erreichbarkeit testen">▶ Test</button>''' if not is_mp4 else ""
             up_btn = f'''<button type="button" class="btn-sm" id="btn-dl-{ep['id']}" style="background:#2563eb; padding:3px 8px;" onclick="triggerSingleDownload(\'{ep['id']}\', \'{html.escape(ep.get('title') or '')}\')">⬇️ {html.escape(t("btn_dl_mp4", lang))}</button>''' if not is_mp4 else ""
             export_btn = f'''<button type="button" class="btn-sm" style="background:#059669; padding:3px 8px; font-size:0.78rem;" onclick="exportSingleHardlink(\'{ep['id']}\', \'{html.escape(ep.get('title') or '')}\')" title="Hardlink in Export-Ordner erstellen (0 MB Speicherplatz)">🔗 {html.escape(t("btn_export", lang))}</button>''' if is_mp4 else ""
             del_btn = f'''<button type="button" class="btn-danger-sm" onclick="deleteSingleEpisode(event, \'{ep['id']}\')" title="Diesen {item_label_singular} von der Festplatte löschen">🗑️ {html.escape(t("btn_delete", lang))}</button>'''
@@ -5230,7 +5337,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
                     <td style="font-size:0.9rem;"><strong>{html.escape(ep.get('title') or 'Unbenannt')}</strong></td>
                     <td>{ep_mode}</td>
                     <td class="muted" style="font-size:0.85rem;">{date_col}</td>
-                    <td style="text-align:right;">{up_btn} {export_btn} {del_btn}</td>
+                    <td style="text-align:right;">{test_btn} {up_btn} {export_btn} {del_btn}</td>
                 </tr>
             '''
 
@@ -5271,7 +5378,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
                 </div>
                 <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
                     {fetch_all_btn} {download_all_btn} {export_show_btn}
-                    <button type="button" class="btn-danger-sm" style="background:#dc2626; padding:5px 10px; font-weight:600;" onclick="deleteSingleShow(event, \'{html.escape(s_title, quote=True)}\', \'{html.escape(show_folder_path, quote=True)}\')" title="{del_show_title}">{del_show_title}</button>
+                    <button type="button" class="btn-danger-sm" style="background:#dc2626; padding:5px 10px; font-weight:600;" data-show="{html.escape(s_title, quote=True)}" data-dir="{html.escape(show_folder_path, quote=True)}" onclick="deleteSingleShowFromBtn(event, this)" title="{del_show_title}">{del_show_title}</button>
                 </div>
             </div>
             <details style="margin-top:8px;" class="show-ep-details">
@@ -6187,15 +6294,21 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
       retryDownload(entryId, title);
     }}
 
-    async function deleteSingleShow(event, showName, dirPath) {{
+    function deleteSingleShowFromBtn(event, btn) {{
+      const showName = btn.getAttribute('data-show') || '';
+      const dirPath = btn.getAttribute('data-dir') || '';
+      return deleteSingleShow(event, showName, dirPath, btn);
+    }}
+
+    async function deleteSingleShow(event, showName, dirPath, btnEl) {{
       event.preventDefault();
       event.stopPropagation();
-      const isMov = (showName === '🎬 Spielfilme' || showName === 'Spielfilme');
+      const isMov = (showName === '🎬 Spielfilme' || showName === '🎬 Movies' || showName === 'Spielfilme' || showName === 'Movies');
       const confirmPrompt = isMov
         ? UI.js_confirm_del_movies
         : UI.js_confirm_del_show_pre + ' "' + showName + '" ' + UI.js_confirm_del_show_post;
       if (!confirm(confirmPrompt)) return;
-      const btn = event.target;
+      const btn = btnEl || event.target;
       const card = btn.closest('.card');
       btn.disabled = true;
       btn.innerText = UI.js_deleting;
@@ -6205,7 +6318,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
         const res = await fetch('/api/delete-shows/batch', {{
           method: 'POST',
           headers: {{'Content-Type': 'application/json'}},
-          body: JSON.stringify({{shows: [showName]}})
+          body: JSON.stringify({{shows: [showName], dirs: [dirPath || '']}})
         }});
         const d = await res.json();
         if (d.ok) {{
@@ -6314,6 +6427,23 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
       }}
     }}
 
+    async function testStreamEntry(btn, entryId) {{
+      const orig = btn.innerText;
+      btn.disabled = true;
+      btn.innerText = '⏳ ...';
+      try {{
+        const res = await fetch('/api/test-stream/' + entryId);
+        const d = await res.json();
+        showInstantProgress((d.ok ? '✅ ' : '❌ ') + d.msg);
+        if (!d.ok) alert('❌ ' + d.msg);
+      }} catch (e) {{
+        alert('Test-Fehler: ' + e);
+      }} finally {{
+        btn.disabled = false;
+        btn.innerText = orig;
+      }}
+    }}
+
     // --- AJAX DOWNLOAD TRIGGER (KEIN RELOAD) ---
     async function triggerSingleDownload(entryId, title) {{
       const btn = document.getElementById('btn-dl-' + entryId);
@@ -6389,6 +6519,12 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
         const payloadStr = new TextDecoder().decode(bytes);
         const payload = JSON.parse(payloadStr);
         payload.mode = mode;
+        const cardActions = btn.closest(".discover-actions");
+        const catSel = cardActions ? cardActions.querySelector(".discover-cat-select") : null;
+        if (catSel) {{
+          payload.category = catSel.value;
+          payload.is_movie = (catSel.value === "Filme");
+        }}
         showInstantProgress(UI.js_importing + " " + (payload.title || ""));
         const res = await fetch("/api/import-discover", {{
           method: "POST",
@@ -6489,12 +6625,13 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
       if (!confirm(UI.js_confirm_del_shows)) return;
 
       const showNames = cbs.map(cb => cb.value);
+      const dirPaths = cbs.map(cb => cb.getAttribute("data-dir") || "");
       showInstantProgress(UI.js_deleting_shows);
       try {{
         const res = await fetch("/api/delete-shows/batch", {{
           method: "POST",
           headers: {{"Content-Type": "application/json"}},
-          body: JSON.stringify({{shows: showNames}})
+          body: JSON.stringify({{shows: showNames, dirs: dirPaths}})
         }});
         const d = await res.json();
         if (d.ok) {{
