@@ -17,7 +17,7 @@ import requests
 from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-app = FastAPI(title="Mediathek-STRM v1.6.2.e")
+app = FastAPI(title="Mediathek-STRM v1.6.4.e")
 
 DATA_DIR = Path("/data")
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -25,7 +25,7 @@ CONFIG_FILE = DATA_DIR / "config.json"
 STATE_FILE = DATA_DIR / "state.json"
 
 MVW_API_URL = "https://mediathekviewweb.de/api/query"
-USER_AGENT = "Mediathek-STRM/1.6.0.e (Jellyfin Companion; European Edition)"
+USER_AGENT = "Mediathek-STRM/1.6.4.e (Jellyfin Companion; European Edition)"
 
 state_lock = threading.Lock()
 stream_cache: Dict[str, dict] = {}
@@ -378,7 +378,7 @@ DEFAULT_CONFIG = {
 }
 
 
-# I18N & Region definitions for Mediathek-STRM v1.6.2.e
+# I18N & Region definitions for Mediathek-STRM v1.6.4.e
 
 I18N = {
     "en": {
@@ -387,7 +387,7 @@ I18N = {
         "nav_search": "Search",
         "nav_library": "Library",
         "nav_settings": "Settings",
-        "edition_badge": "European Edition (v1.6.2.e)",
+        "edition_badge": "European Edition (v1.6.4.e)",
         "processing": "Processing...",
         "cancel": "Cancel",
         "close_title": "Close (stays closed)",
@@ -624,7 +624,7 @@ I18N = {
         "nav_search": "Mediathek-Suche",
         "nav_library": "Bibliothek",
         "nav_settings": "Einstellungen",
-        "edition_badge": "Europa Edition (v1.6.2.e)",
+        "edition_badge": "Europa Edition (v1.6.4.e)",
         "processing": "Verarbeite...",
         "cancel": "Abbrechen",
         "close_title": "Schließen (bleibt geschlossen)",
@@ -1831,6 +1831,189 @@ def query_nrk_api(query: str = "", limit: int = 24) -> List[dict]:
     return items
 
 
+def _eu_post(host: str, path: str, payload: dict = None, timeout: int = 8):
+    return requests.post("https" + "://" + host + path, json=payload, headers={"User-Agent": USER_AGENT}, timeout=timeout)
+
+
+def query_raiplay_api(query: str = "", limit: int = 24) -> List[dict]:
+    """Queries RaiPlay (Italy) public search/catalog JSON API."""
+    items = []
+    base_host = "www.raiplay.it"
+    base_origin = "https" + "://" + base_host
+    try:
+        q_clean = (query or "").strip()
+        if not q_clean or q_clean.lower() in ("rai", "raiplay", "film"):
+            resp = _eu_get(base_host, "/dl/RaiTV/programmi/json/all_programmi.json", timeout=8)
+            if resp.status_code == 200:
+                data = resp.json()
+                entries = data if isinstance(data, list) else data.get("contents", data.get("items", []))
+                for v in entries[:limit]:
+                    title = v.get("name") or v.get("title") or ""
+                    path_id = v.get("path_id") or v.get("weblink") or v.get("url") or ""
+                    if not title or not path_id:
+                        continue
+                    url = path_id if path_id.startswith("http") else (base_origin + (path_id if path_id.startswith("/") else "/" + path_id))
+                    thumb = (v.get("images") or {}).get("landscape") or v.get("image") or ""
+                    if thumb.startswith("/"):
+                        thumb = base_origin + thumb
+                    items.append({
+                        "id": f"rai_{abs(hash(url)) % 10000000}",
+                        "title": title,
+                        "raw_title": title,
+                        "channel": "RaiPlay (IT)",
+                        "year": "",
+                        "duration": 0,
+                        "thumbnail": thumb,
+                        "url": url,
+                        "description": v.get("description") or "",
+                        "source": "eu_broadcaster"
+                    })
+                if items:
+                    return items[:limit]
+
+        payload = {
+            "templateIn": "6470a982e4e0301afe1f81f1",
+            "templateOut": "6516ac5d40da6c377b151642",
+            "params": {"param": q_clean or "documentario", "from": 0, "size": limit}
+        }
+        r = _eu_post(base_host, "/atomatic/raiplay-search-service/api/v1/search", payload=payload, timeout=8)
+        if r.status_code == 200:
+            data = r.json()
+            for bucket in ("agg", "dati", "results", "cards"):
+                hits = data.get(bucket)
+                if isinstance(hits, list):
+                    for v in hits[:limit]:
+                        title = v.get("titolo") or v.get("name") or v.get("title") or ""
+                        weblink = v.get("weblink") or v.get("path_id") or v.get("url") or ""
+                        if not title or not weblink:
+                            continue
+                        url = weblink if weblink.startswith("http") else (base_origin + (weblink if weblink.startswith("/") else "/" + weblink))
+                        thumb = v.get("immagine") or v.get("image") or ""
+                        if thumb.startswith("/"):
+                            thumb = base_origin + thumb
+                        items.append({
+                            "id": f"rai_{abs(hash(url)) % 10000000}",
+                            "title": title,
+                            "raw_title": title,
+                            "channel": "RaiPlay (IT)",
+                            "year": "",
+                            "duration": 0,
+                            "thumbnail": thumb,
+                            "url": url,
+                            "description": v.get("descrizione") or v.get("description") or "",
+                            "source": "eu_broadcaster"
+                        })
+                    if items:
+                        break
+    except Exception as e:
+        print(f"[RaiPlay API Error] {e}")
+    return items[:limit]
+
+
+def query_francetv_api(query: str = "", limit: int = 24) -> List[dict]:
+    """Queries France.tv (France) public search API."""
+    items = []
+    base_origin = "https" + "://www.france.tv"
+    try:
+        q_clean = (query or "").strip() or "documentaire"
+        resp = _eu_get("api-front.yatta.francetv.fr", "/standard/search", params={"term": q_clean, "size": limit}, timeout=8)
+        if resp.status_code != 200:
+            return []
+        data = resp.json()
+        for v in (data.get("result") or data.get("items") or [])[:limit]:
+            title = v.get("title") or v.get("label") or ""
+            url_path = v.get("url") or v.get("si_id") or ""
+            if not title or not url_path:
+                continue
+            url = url_path if url_path.startswith("http") else (base_origin + (url_path if url_path.startswith("/") else "/" + url_path))
+            img_obj = v.get("image")
+            thumb = img_obj.get("url") if isinstance(img_obj, dict) else (img_obj or "")
+            items.append({
+                "id": f"ftv_{abs(hash(url)) % 10000000}",
+                "title": title,
+                "raw_title": title,
+                "channel": "France.tv (FR)",
+                "year": "",
+                "duration": int(v.get("duration") or 0),
+                "thumbnail": thumb,
+                "url": url,
+                "description": v.get("description") or "",
+                "source": "eu_broadcaster"
+            })
+    except Exception as e:
+        print(f"[France.tv API Error] {e}")
+    return items[:limit]
+
+
+def query_rtp_api(query: str = "", limit: int = 24) -> List[dict]:
+    """Queries RTP Play (Portugal) public search endpoint."""
+    items = []
+    base_host = "www.rtp.pt"
+    base_origin = "https" + "://" + base_host
+    try:
+        q_clean = (query or "").strip() or "documentario"
+        resp = _eu_get(base_host, "/play/api/search", params={"q": q_clean, "limit": limit}, timeout=8)
+        if resp.status_code == 200:
+            data = resp.json()
+            for v in (data.get("results") or data.get("items") or data.get("data") or [])[:limit]:
+                title = v.get("title") or v.get("name") or ""
+                url_path = v.get("url") or v.get("permalink") or ""
+                if not title or not url_path:
+                    continue
+                url = url_path if url_path.startswith("http") else (base_origin + (url_path if url_path.startswith("/") else "/" + url_path))
+                items.append({
+                    "id": f"rtp_{abs(hash(url)) % 10000000}",
+                    "title": title,
+                    "raw_title": title,
+                    "channel": "RTP Play (PT)",
+                    "year": "",
+                    "duration": int(v.get("duration") or 0),
+                    "thumbnail": v.get("image") or v.get("thumbnail") or "",
+                    "url": url,
+                    "description": v.get("description") or "",
+                    "source": "eu_broadcaster"
+                })
+    except Exception as e:
+        print(f"[RTP Play API Error] {e}")
+    return items[:limit]
+
+
+def query_svt_api(query: str = "", limit: int = 24) -> List[dict]:
+    """Queries SVT Play (Sweden) public search API."""
+    items = []
+    base_host = "www.svtplay.se"
+    base_origin = "https" + "://" + base_host
+    try:
+        q_clean = (query or "").strip() or "dokumentar"
+        resp = _eu_get(base_host, "/api/search", params={"q": q_clean}, timeout=8)
+        if resp.status_code != 200:
+            return []
+        data = resp.json()
+        hits = data.get("hits") or data.get("results") or []
+        for v in hits[:limit]:
+            title = v.get("title") or v.get("name") or ""
+            slug = v.get("slug") or v.get("url") or v.get("contentUrl") or ""
+            if not title or not slug:
+                continue
+            url = slug if slug.startswith("http") else (base_origin + (slug if slug.startswith("/") else "/" + slug))
+            thumb = v.get("thumbnail") or v.get("image") or ""
+            items.append({
+                "id": f"svt_{abs(hash(url)) % 10000000}",
+                "title": title,
+                "raw_title": title,
+                "channel": "SVT Play (SE)",
+                "year": "",
+                "duration": int(v.get("materialLength") or 0),
+                "thumbnail": thumb,
+                "url": url,
+                "description": v.get("description") or "",
+                "source": "eu_broadcaster"
+            })
+    except Exception as e:
+        print(f"[SVT Play API Error] {e}")
+    return items[:limit]
+
+
 def query_european_broadcaster(region: str, query: str = "", limit: int = 24, arte_lang: str = "en") -> List[dict]:
     """Dispatches broadcaster discovery/search to the selected European region."""
     if region == "dach":
@@ -1843,13 +2026,27 @@ def query_european_broadcaster(region: str, query: str = "", limit: int = 24, ar
             items.extend(query_arte_api(query, arte_lang="es", limit=limit - len(items)))
         return items
     elif region == "nordics":
-        return query_nrk_api(query, limit=limit)
+        half = max(4, limit // 2)
+        items = query_nrk_api(query, limit=half)
+        items.extend(query_svt_api(query, limit=limit - len(items)))
+        if len(items) < 4:
+            items.extend(query_arte_api(query, arte_lang="en", limit=limit - len(items)))
+        return items[:limit]
     elif region == "fr":
-        return query_arte_api(query, arte_lang="fr", limit=limit)
+        items = query_francetv_api(query, limit=limit)
+        if len(items) < 4:
+            items.extend(query_arte_api(query, arte_lang="fr", limit=limit - len(items)))
+        return items[:limit]
     elif region == "it":
-        return query_arte_api(query, arte_lang="it", limit=limit)
+        items = query_raiplay_api(query, limit=limit)
+        if len(items) < 4:
+            items.extend(query_arte_api(query, arte_lang="it", limit=limit - len(items)))
+        return items[:limit]
     elif region == "pt":
-        return query_arte_api(query, arte_lang="es", limit=limit)
+        items = query_rtp_api(query, limit=limit)
+        if len(items) < 4:
+            items.extend(query_arte_api(query, arte_lang="es", limit=limit - len(items)))
+        return items[:limit]
     else:
         return query_arte_api(query, arte_lang="en", limit=limit)
 
@@ -2867,14 +3064,12 @@ def download_single_entry_mp4(entry: dict) -> bool:
                     attempts = [
                         [
                             "yt-dlp", "--newline", "--no-warnings", "--no-check-certificates",
-                            "--extractor-args", "youtube:player_client=android,tv,web",
                             "-f", "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best[ext=mp4]/best",
                             "--merge-output-format", "mp4",
                             "-o", str(mp4_file), page_url
                         ],
                         [
                             "yt-dlp", "--newline", "--no-warnings", "--no-check-certificates",
-                            "--extractor-args", "youtube:player_client=tv,ios,mweb",
                             "-f", "best[ext=mp4]/best",
                             "-o", str(mp4_file), page_url
                         ],
