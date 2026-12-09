@@ -17,7 +17,7 @@ import requests
 from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-app = FastAPI(title="Mediathek-STRM v1.6.5.e")
+app = FastAPI(title="Mediathek-STRM v1.6.6.e")
 
 DATA_DIR = Path("/data")
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -378,7 +378,7 @@ DEFAULT_CONFIG = {
 }
 
 
-# I18N & Region definitions for Mediathek-STRM v1.6.5.e
+# I18N & Region definitions for Mediathek-STRM v1.6.6.e
 
 I18N = {
     "en": {
@@ -387,7 +387,7 @@ I18N = {
         "nav_search": "Search",
         "nav_library": "Library",
         "nav_settings": "Settings",
-        "edition_badge": "European Edition (v1.6.5.e)",
+        "edition_badge": "European Edition (v1.6.6.e)",
         "processing": "Processing...",
         "cancel": "Cancel",
         "close_title": "Close (stays closed)",
@@ -411,6 +411,7 @@ I18N = {
         "channel_label": "Channel:",
         "genre_label": "Genre:",
         "all_channels": "All Channels",
+        "feel_free": "Feel Free",
         "all_genres": "All Genres",
         "genre_action": "Action & Thriller",
         "genre_scifi": "Sci-Fi & Fantasy",
@@ -624,7 +625,7 @@ I18N = {
         "nav_search": "Mediathek-Suche",
         "nav_library": "Bibliothek",
         "nav_settings": "Einstellungen",
-        "edition_badge": "Europa Edition (v1.6.5.e)",
+        "edition_badge": "Europa Edition (v1.6.6.e)",
         "processing": "Verarbeite...",
         "cancel": "Abbrechen",
         "close_title": "Schließen (bleibt geschlossen)",
@@ -648,6 +649,7 @@ I18N = {
         "channel_label": "Kanal:",
         "genre_label": "Genre:",
         "all_channels": "Alle Kanäle",
+        "feel_free": "Feel Free",
         "all_genres": "Alle Genres",
         "genre_action": "Action & Thriller",
         "genre_scifi": "Sci-Fi & Fantasy",
@@ -939,8 +941,8 @@ EUROPEAN_REGIONS = {
         "extra_uploaders": ["rtp", "rtp play"],
     },
     "nordics": {
-        "label": "Nordics (NO/SE)",
-        "flag": "🇳🇴🇸🇪",
+        "label": "Nordics (NO/SE/FI)",
+        "flag": "🇳🇴🇸🇪🇫🇮",
         "yt_suffix": "full movie",
         "default_oerr_query": "film",
         "yt_channels": {
@@ -948,7 +950,31 @@ EUROPEAN_REGIONS = {
             "scifi_central": ("Sci-Fi Central", ["sci-fi central"]),
             "grjngo_en": ("Grjngo Western", ["grjngo"]),
         },
-        "extra_uploaders": ["nrk", "svt", "sf studios", "nordisk film"],
+        "extra_uploaders": ["nrk", "svt", "yle", "sf studios", "nordisk film"],
+    },
+    "benelux": {
+        "label": "Benelux (BE/LU)",
+        "flag": "🇧🇪🇱🇺",
+        "yt_suffix": "film complet",
+        "default_oerr_query": "documentaire",
+        "yt_channels": {
+            "arte_fr": ("ARTE FR", ["arte"]),
+            "arte_de": ("ARTEde", ["arte", "artede"]),
+            "cinenet_fr": ("CiNENET FR", ["cinenet"]),
+        },
+        "extra_uploaders": ["vrt", "rtl.lu", "arte"],
+    },
+    "czpl": {
+        "label": "Central EU (CZ/PL)",
+        "flag": "🇨🇿🇵🇱",
+        "yt_suffix": "cały film",
+        "default_oerr_query": "dokument",
+        "yt_channels": {
+            "cult_classics": ("Cult Cinema Classics", ["cult cinema classics"]),
+            "scifi_central": ("Sci-Fi Central", ["sci-fi central"]),
+            "grjngo_en": ("Grjngo Western", ["grjngo"]),
+        },
+        "extra_uploaders": ["ceska televize", "česká televize", "tvp", "arte"],
     },
     "intl": {
         "label": "International (EN)",
@@ -1015,6 +1041,17 @@ EUROPEAN_CATALOG_PRESETS = {
     "nordics": [
         {"title": "NRK TV (Norway)", "desc": "Norwegian public broadcasting archive", "query": "NRK"},
         {"title": "SVT Play (Sweden)", "desc": "Swedish public broadcasting archive", "query": "SVT"},
+        {"title": "Yle Areena (Finland)", "desc": "Finnish public broadcasting archive", "query": "Yle"},
+    ],
+    "benelux": [
+        {"title": "VRT MAX (Belgium)", "desc": "Flemish public broadcasting (DRM-free streams)", "query": "VRT"},
+        {"title": "RTL.lu (Luxembourg)", "desc": "Luxembourgish public/free TV archive", "query": "RTL"},
+        {"title": "Arte", "desc": "Arte European catalog", "query": "Arte"},
+    ],
+    "czpl": [
+        {"title": "Česká televize / iVysílání (CZ)", "desc": "Czech public TV (DRM-free archive)", "query": "dokument"},
+        {"title": "TVP VOD (Poland)", "desc": "Polish public TV (DRM-free productions)", "query": "dokument"},
+        {"title": "Arte Polski", "desc": "Arte Polish-language catalog", "query": "Arte"},
     ],
     "intl": [
         {"title": "Arte (English)", "desc": "DRM-free European documentaries & cinema in English", "query": "Arte"},
@@ -1556,8 +1593,11 @@ def query_youtube_films(query: str, limit: int = 24, channel_preset: str = "all"
         return direct_items
 
     search_terms = []
+    is_feel_free = (channel_preset == "feelfree")
 
-    if channel_preset != "all" and channel_preset in yt_channels_map:
+    if is_feel_free:
+        search_terms.append((raw_q or "documentary", limit))
+    elif channel_preset != "all" and channel_preset in yt_channels_map:
         chan_label = yt_channels_map[channel_preset][0]
         if raw_q and chan_label.lower() not in raw_q.lower():
             search_terms.append((f"{chan_label} {raw_q}", limit * 2))
@@ -1598,7 +1638,7 @@ def query_youtube_films(query: str, limit: int = 24, channel_preset: str = "all"
         if not e:
             continue
         dur = e.get("duration") or 0
-        if dur and dur < 1800 and "kurzfilm" not in raw_q.lower() and "short" not in raw_q.lower():
+        if not is_feel_free and dur and dur < 1800 and "kurzfilm" not in raw_q.lower() and "short" not in raw_q.lower():
             continue
 
         raw_title = e.get("title") or "Movie"
@@ -1610,13 +1650,14 @@ def query_youtube_films(query: str, limit: int = 24, channel_preset: str = "all"
         if any(bad in full_text for bad in ILLEGAL_PIRACY_BLACKLIST):
             continue
 
-        if channel_preset != "all" and channel_preset in yt_channels_map:
-            aliases = yt_channels_map[channel_preset][1]
-            if not any(ch in uploader_lower for ch in aliases):
-                continue
-        else:
-            if not any(allowed in uploader_lower for allowed in allowed_uploaders_region):
-                continue
+        if not is_feel_free:
+            if channel_preset != "all" and channel_preset in yt_channels_map:
+                aliases = yt_channels_map[channel_preset][1]
+                if not any(ch in uploader_lower for ch in aliases):
+                    continue
+            else:
+                if not any(allowed in uploader_lower for allowed in allowed_uploaders_region):
+                    continue
 
         y_id = e.get("id") or ""
         dedup_key = y_id or raw_title.lower()
@@ -2071,6 +2112,202 @@ def query_svt_api(query: str = "", limit: int = 24) -> List[dict]:
     return items[:limit]
 
 
+def query_yle_api(query: str = "", limit: int = 12) -> List[dict]:
+    """Queries Yle Areena (Finland) public search API for DRM-free programs."""
+    items = []
+    try:
+        q_clean = (query or "dokumentti").strip()
+        r = _eu_get(
+            "areena.api.yle.fi",
+            f"/v1/ui/search?q={urllib.parse.quote(q_clean)}&limit={limit}&type=program",
+            timeout=8,
+        )
+        if r.status_code == 200:
+            data = r.json()
+            for v in (data.get("data") or [])[:limit]:
+                title = (v.get("title") or {}).get("fi") or v.get("title") or ""
+                if isinstance(title, dict):
+                    title = next(iter(title.values()), "")
+                pid = v.get("id") or ""
+                if not title or not pid:
+                    continue
+                url = "https" + f"://areena.yle.fi/{pid}"
+                img_obj = v.get("image") or {}
+                thumb = img_obj.get("id") and ("https" + f"://images.cdn.yle.fi/image/upload/w_480/{img_obj['id']}.jpg") or ""
+                desc = (v.get("description") or {}).get("fi") if isinstance(v.get("description"), dict) else (v.get("description") or "")
+                items.append({
+                    "id": f"yle_{abs(hash(url)) % 10000000}",
+                    "title": str(title),
+                    "raw_title": str(title),
+                    "channel": "Yle Areena (FI)",
+                    "year": "",
+                    "duration": int(v.get("duration") or 0),
+                    "thumbnail": thumb,
+                    "url": url,
+                    "description": str(desc or ""),
+                    "source": "eu_broadcaster",
+                })
+    except Exception as e:
+        print(f"[Yle Areena API Error] {e}")
+    return items[:limit]
+
+
+def query_vrtmax_api(query: str = "", limit: int = 12) -> List[dict]:
+    """Queries VRT MAX (Belgium) public search endpoint, filtering for DRM-free items."""
+    items = []
+    try:
+        q_clean = (query or "documentaire").strip()
+        r = _eu_get(
+            "www.vrt.be",
+            f"/bin/epg/search.json?q={urllib.parse.quote(q_clean)}&size={limit}",
+            timeout=8,
+        )
+        if r.status_code == 200:
+            data = r.json()
+            hits = data.get("results") or data.get("items") or (data if isinstance(data, list) else [])
+            for v in hits[:limit]:
+                if v.get("drm") not in (None, False, ""):
+                    continue
+                title = v.get("title") or v.get("name") or ""
+                link = v.get("url") or v.get("link") or ""
+                if not title or not link:
+                    continue
+                url = link if link.startswith("http") else ("https" + "://www.vrt.be" + (link if link.startswith("/") else "/" + link))
+                thumb = v.get("image") or v.get("thumbnail") or ""
+                items.append({
+                    "id": f"vrt_{abs(hash(url)) % 10000000}",
+                    "title": title,
+                    "raw_title": title,
+                    "channel": "VRT MAX (BE)",
+                    "year": "",
+                    "duration": int(v.get("duration") or 0),
+                    "thumbnail": thumb,
+                    "url": url,
+                    "description": v.get("description") or "",
+                    "source": "eu_broadcaster",
+                })
+    except Exception as e:
+        print(f"[VRT MAX API Error] {e}")
+    return items[:limit]
+
+
+def query_rtllu_api(query: str = "", limit: int = 12) -> List[dict]:
+    """Queries RTL.lu (Luxembourg) public archive/search feed."""
+    items = []
+    try:
+        q_clean = (query or "rtl").strip()
+        r = _eu_get(
+            "www.rtl.lu",
+            f"/api/search?q={urllib.parse.quote(q_clean)}&type=video&limit={limit}",
+            timeout=8,
+        )
+        if r.status_code == 200:
+            data = r.json()
+            hits = data.get("results") or data.get("items") or (data if isinstance(data, list) else [])
+            for v in hits[:limit]:
+                title = v.get("title") or v.get("name") or ""
+                link = v.get("url") or v.get("slug") or ""
+                if not title or not link:
+                    continue
+                url = link if link.startswith("http") else ("https" + "://www.rtl.lu" + (link if link.startswith("/") else "/" + link))
+                items.append({
+                    "id": f"rtllu_{abs(hash(url)) % 10000000}",
+                    "title": title,
+                    "raw_title": title,
+                    "channel": "RTL.lu (LU)",
+                    "year": "",
+                    "duration": int(v.get("duration") or 0),
+                    "thumbnail": v.get("image") or v.get("thumbnail") or "",
+                    "url": url,
+                    "description": v.get("description") or "",
+                    "source": "eu_broadcaster",
+                })
+    except Exception as e:
+        print(f"[RTL.lu API Error] {e}")
+    return items[:limit]
+
+
+def query_ceskatelevize_api(query: str = "", limit: int = 12) -> List[dict]:
+    """Queries Česká televize / iVysílání (CZ) public search with canPlayDrm=false."""
+    items = []
+    try:
+        q_clean = (query or "dokument").strip()
+        r = _eu_get(
+            "www.ceskatelevize.cz",
+            f"/ivysilani/ajax/search/?q={urllib.parse.quote(q_clean)}&canPlayDrm=false",
+            timeout=8,
+        )
+        if r.status_code == 200:
+            data = r.json()
+            hits = data.get("items") or data.get("results") or (data if isinstance(data, list) else [])
+            for v in hits[:limit]:
+                title = v.get("title") or v.get("name") or ""
+                link = v.get("url") or v.get("link") or ""
+                if not title or not link:
+                    continue
+                url = link if link.startswith("http") else ("https" + "://www.ceskatelevize.cz" + (link if link.startswith("/") else "/" + link))
+                items.append({
+                    "id": f"ct_{abs(hash(url)) % 10000000}",
+                    "title": title,
+                    "raw_title": title,
+                    "channel": "Česká televize (CZ)",
+                    "year": "",
+                    "duration": int(v.get("duration") or 0),
+                    "thumbnail": v.get("image") or v.get("thumbnail") or "",
+                    "url": url,
+                    "description": v.get("description") or "",
+                    "source": "eu_broadcaster",
+                })
+    except Exception as e:
+        print(f"[CeskaTelevize API Error] {e}")
+    return items[:limit]
+
+
+def query_tvp_api(query: str = "", limit: int = 12) -> List[dict]:
+    """Queries TVP VOD (Poland) public catalog/search API for DRM-free programs."""
+    items = []
+    try:
+        q_clean = (query or "dokument").strip()
+        r = _eu_get(
+            "vod.tvp.pl",
+            f"/api/products/vods?keyword={urllib.parse.quote(q_clean)}&limit={limit}&platform=BROWSER",
+            timeout=8,
+        )
+        if r.status_code == 200:
+            data = r.json()
+            hits = data.get("items") or data.get("data") or (data if isinstance(data, list) else [])
+            for v in hits[:limit]:
+                if v.get("isDrm") or v.get("drm"):
+                    continue
+                title = v.get("title") or v.get("name") or ""
+                vid = v.get("id") or ""
+                slug = v.get("webUrl") or v.get("slug") or (f"/video/{vid}" if vid else "")
+                if not title or not slug:
+                    continue
+                url = slug if slug.startswith("http") else ("https" + "://vod.tvp.pl" + (slug if slug.startswith("/") else "/" + slug))
+                imgs = v.get("images") or {}
+                thumb = ""
+                if isinstance(imgs, dict):
+                    first_img = next(iter(imgs.values()), None)
+                    if isinstance(first_img, list) and first_img:
+                        thumb = first_img[0].get("url") or ""
+                items.append({
+                    "id": f"tvp_{abs(hash(url)) % 10000000}",
+                    "title": title,
+                    "raw_title": title,
+                    "channel": "TVP VOD (PL)",
+                    "year": "",
+                    "duration": int(v.get("duration") or 0),
+                    "thumbnail": thumb,
+                    "url": url,
+                    "description": v.get("lead") or v.get("description") or "",
+                    "source": "eu_broadcaster",
+                })
+    except Exception as e:
+        print(f"[TVP VOD API Error] {e}")
+    return items[:limit]
+
+
 def query_european_broadcaster(region: str, query: str = "", limit: int = 24, arte_lang: str = "en") -> List[dict]:
     """Dispatches broadcaster discovery/search to the selected European region."""
     if region == "dach":
@@ -2083,11 +2320,26 @@ def query_european_broadcaster(region: str, query: str = "", limit: int = 24, ar
             items.extend(query_arte_api(query, arte_lang="es", limit=limit - len(items)))
         return items
     elif region == "nordics":
-        half = max(4, limit // 2)
-        items = query_nrk_api(query, limit=half)
-        items.extend(query_svt_api(query, limit=limit - len(items)))
+        per = max(4, limit // 3)
+        items = query_nrk_api(query, limit=per)
+        items.extend(query_svt_api(query, limit=per))
+        items.extend(query_yle_api(query, limit=limit - len(items)))
         if len(items) < 4:
             items.extend(query_arte_api(query, arte_lang="en", limit=limit - len(items)))
+        return items[:limit]
+    elif region == "benelux":
+        half = max(4, limit // 2)
+        items = query_vrtmax_api(query, limit=half)
+        items.extend(query_rtllu_api(query, limit=limit - len(items)))
+        if len(items) < 4:
+            items.extend(query_arte_api(query, arte_lang="fr", limit=limit - len(items)))
+        return items[:limit]
+    elif region == "czpl":
+        half = max(4, limit // 2)
+        items = query_ceskatelevize_api(query, limit=half)
+        items.extend(query_tvp_api(query, limit=limit - len(items)))
+        if len(items) < 4:
+            items.extend(query_arte_api(query, arte_lang="pl", limit=limit - len(items)))
         return items[:limit]
     elif region == "fr":
         items = query_francetv_api(query, limit=limit)
@@ -3112,7 +3364,7 @@ def download_single_entry_mp4(entry: dict) -> bool:
 
         page_url = entry.get("page_url") or entry.get("direct_url") or ""
         is_yt_or_arch = bool(page_url and ("youtube.com" in page_url or "youtu.be" in page_url or "archive.org" in page_url))
-        is_eu_web_page = bool(page_url and any(d in page_url for d in ("arte.tv", "rtve.es", "tv.nrk.no", "raiplay.it", "france.tv", "rtp.pt")) and ".mp4" not in page_url.lower() and ".m3u8" not in page_url.lower())
+        is_eu_web_page = bool(page_url and any(d in page_url for d in ("arte.tv", "rtve.es", "tv.nrk.no", "svtplay.se", "areena.yle.fi", "raiplay.it", "france.tv", "rtp.pt", "vrt.be", "rtl.lu", "ceskatelevize.cz", "vod.tvp.pl")) and ".mp4" not in page_url.lower() and ".m3u8" not in page_url.lower())
         if is_yt_or_arch or is_eu_web_page:
             try:
                 mp4_file.parent.mkdir(parents=True, exist_ok=True)
@@ -4567,14 +4819,17 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
 
             parts = [chan_prefix, genre_term]
             query_parts = [p for p in parts if p]
-            if q.strip():
-                query_to_run = q.strip()
-            elif query_parts:
-                query_to_run = " ".join(query_parts) + " " + reg_info["yt_suffix"]
+            if preset == "feelfree":
+                query_to_run = q.strip() if q.strip() else (genre_term if genre_term else "documentary")
+                chan_label = t("feel_free", lang)
             else:
-                query_to_run = reg_info["yt_suffix"]
-
-            chan_label = chan_prefix if chan_prefix else t("all_channels", lang)
+                if q.strip():
+                    query_to_run = q.strip()
+                elif query_parts:
+                    query_to_run = " ".join(query_parts) + " " + reg_info["yt_suffix"]
+                else:
+                    query_to_run = reg_info["yt_suffix"]
+                chan_label = chan_prefix if chan_prefix else t("all_channels", lang)
             genre_label = f" • {genre.capitalize()}" if genre != "all" else ""
             discover_title = f"YouTube ({reg_info['label']} • {chan_label}{genre_label})"
             discover_items, discover_from_cache = get_cached_discover(("yt", region, preset, genre, q.strip().lower()), lambda: query_youtube_films(query_to_run, limit=28, channel_preset=preset, region=region), force_refresh=bool(refresh))
@@ -4996,7 +5251,7 @@ def index(request: Request = None, tab: str = "discover", q: str = "", channel: 
         for r_key, r_val in EUROPEAN_REGIONS.items()
     ])
 
-    yt_channel_pills = f'<a href="/?tab=discover&region={region}&source=youtube&preset=all&genre={genre}" class="preset-pill {"active" if preset=="all" else ""}">🎬 {html.escape(t("all_channels", lang))}</a>'
+    yt_channel_pills = f'<a href="/?tab=discover&region={region}&source=youtube&preset=all&genre={genre}" class="preset-pill {"active" if preset=="all" else ""}">🎬 {html.escape(t("all_channels", lang))}</a> <a href="/?tab=discover&region={region}&source=youtube&preset=feelfree&genre={genre}" class="preset-pill {"active" if preset=="feelfree" else ""}">🔓 {html.escape(t("feel_free", lang))}</a>'
     for ch_key, (ch_label, _aliases) in EUROPEAN_REGIONS.get(region, EUROPEAN_REGIONS["dach"]).get("yt_channels", {}).items():
         yt_channel_pills += f' <a href="/?tab=discover&region={region}&source=youtube&preset={ch_key}&genre={genre}" class="preset-pill {"active" if preset==ch_key else ""}">{html.escape(ch_label)}</a>'
 
