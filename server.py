@@ -17,7 +17,7 @@ import requests
 from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-app = FastAPI(title="Mediathek-STRM v1.6.6.e")
+app = FastAPI(title="Mediathek-STRM v1.6.7.e")
 
 DATA_DIR = Path("/data")
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -378,7 +378,7 @@ DEFAULT_CONFIG = {
 }
 
 
-# I18N & Region definitions for Mediathek-STRM v1.6.6.e
+# I18N & Region definitions for Mediathek-STRM v1.6.7.e
 
 I18N = {
     "en": {
@@ -387,7 +387,7 @@ I18N = {
         "nav_search": "Search",
         "nav_library": "Library",
         "nav_settings": "Settings",
-        "edition_badge": "European Edition (v1.6.6.e)",
+        "edition_badge": "European Edition (v1.6.7.e)",
         "processing": "Processing...",
         "cancel": "Cancel",
         "close_title": "Close (stays closed)",
@@ -625,7 +625,7 @@ I18N = {
         "nav_search": "Mediathek-Suche",
         "nav_library": "Bibliothek",
         "nav_settings": "Einstellungen",
-        "edition_badge": "Europa Edition (v1.6.6.e)",
+        "edition_badge": "Europa Edition (v1.6.7.e)",
         "processing": "Verarbeite...",
         "cancel": "Abbrechen",
         "close_title": "Schließen (bleibt geschlossen)",
@@ -1803,15 +1803,62 @@ def query_oerr_discover(query: str = "Spielfilm", limit: int = 24) -> List[dict]
 
 
 
+EU_BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+EU_BROWSER_HEADERS = {
+    "User-Agent": EU_BROWSER_UA,
+    "Accept": "application/json, text/plain, */*",
+    "Accept-Language": "en-US,en;q=0.9,de;q=0.8",
+}
+
 def _eu_get(host: str, path: str, params: dict = None, timeout: int = 8):
-    return requests.get("https" + "://" + host + path, params=params, headers={"User-Agent": USER_AGENT}, timeout=timeout)
+    return requests.get("https" + "://" + host + path, params=params, headers=EU_BROWSER_HEADERS, timeout=timeout)
+
+def _query_yt_broadcaster_fallback(search_queries: List[str], channel_label: str, limit: int = 12) -> List[dict]:
+    """Fallback using yt-dlp search on official public broadcaster channels when regional JSON APIs are blocked/changed."""
+    items = []
+    seen = set()
+    for sq in search_queries:
+        if len(items) >= limit:
+            break
+        raw_entries = _run_ytsearch_single(sq, min(limit, 12))
+        for e in raw_entries:
+            if not e:
+                continue
+            y_id = e.get("id") or ""
+            raw_title = e.get("title") or ""
+            if not raw_title or (y_id and y_id in seen):
+                continue
+            if y_id:
+                seen.add(y_id)
+            uploader = e.get("uploader") or e.get("channel") or channel_label
+            desc = e.get("description") or ""
+            dur = int(e.get("duration") or 0)
+            thumb = e.get("thumbnail") or ("https" + f"://i.ytimg.com/vi/{y_id}/hqdefault.jpg" if y_id else "")
+            v_url = ("https" + f"://www.youtube.com/watch?v={y_id}") if y_id else (e.get("url") or "")
+            if not v_url:
+                continue
+            items.append({
+                "id": f"eub_{y_id or make_entry_id(raw_title)}",
+                "title": raw_title,
+                "raw_title": raw_title,
+                "channel": uploader,
+                "year": extract_movie_production_year(raw_title, desc),
+                "duration": dur,
+                "thumbnail": thumb,
+                "url": v_url,
+                "description": desc,
+                "source": "eu_broadcaster"
+            })
+            if len(items) >= limit:
+                break
+    return items[:limit]
 
 def query_arte_api(query: str = "", arte_lang: str = "en", limit: int = 24) -> List[dict]:
-    """Queries Arte public API for DRM-free programs in DE, FR, EN, ES, IT, PL."""
+    """Queries Arte public API for DRM-free programs in DE, FR, EN, ES, IT, PL (with MVW & YT fallbacks)."""
     lang_code = arte_lang if arte_lang in ("de", "fr", "en", "es", "it", "pl") else "en"
     items = []
+    q_clean = (query or "").strip()
     try:
-        q_clean = (query or "").strip()
         if q_clean:
             path = f"/api/rproxy/emac/v4/{lang_code}/web/pages/SEARCH/"
             params = {"page": 1, "limit": limit, "query": q_clean}
@@ -1819,42 +1866,91 @@ def query_arte_api(query: str = "", arte_lang: str = "en", limit: int = 24) -> L
             path = f"/api/rproxy/emac/v4/{lang_code}/web/pages/HOME/"
             params = {"page": 1, "limit": limit}
         resp = _eu_get("www.arte.tv", path, params=params)
-        if resp.status_code != 200:
-            return []
-        data = resp.json()
-        zones = data.get("value", {}).get("zones", [])
-        seen = set()
-        for z in zones:
-            for c in (z.get("content", {}).get("data") or []):
-                pid = c.get("programId") or ""
-                if not pid or pid in seen:
-                    continue
-                seen.add(pid)
-                title = c.get("title") or c.get("subtitle") or pid
-                sub = c.get("subtitle") or ""
-                full_t = f"{title} - {sub}" if sub and sub != title else title
-                dur = c.get("duration") or 0
-                imgs = c.get("images", {}).get("landscape", {}).get("resolutions") or []
-                thumb = imgs[-1].get("url") if imgs else ""
-                web_url = c.get("url") or f"/{lang_code}/videos/{pid}/"
-                if web_url.startswith("/"):
-                    web_url = "https" + "://www.arte.tv" + web_url
-                items.append({
-                    "id": f"arte_{lang_code}_{pid}",
-                    "title": full_t,
-                    "raw_title": full_t,
-                    "channel": f"ARTE ({lang_code.upper()})",
-                    "year": "",
-                    "duration": dur,
-                    "thumbnail": thumb,
-                    "url": web_url,
-                    "description": c.get("shortDescription") or "",
-                    "source": "eu_broadcaster"
-                })
-                if len(items) >= limit:
-                    return items
+        if resp.status_code == 200:
+            data = resp.json()
+            zones = data.get("value", {}).get("zones", [])
+            seen = set()
+            for z in zones:
+                for c in (z.get("content", {}).get("data") or []):
+                    pid = c.get("programId") or ""
+                    if not pid or pid in seen:
+                        continue
+                    seen.add(pid)
+                    title = c.get("title") or c.get("subtitle") or pid
+                    sub = c.get("subtitle") or ""
+                    full_t = f"{title} - {sub}" if sub and sub != title else title
+                    dur = c.get("duration") or 0
+                    imgs = c.get("images", {}).get("landscape", {}).get("resolutions") or []
+                    thumb = imgs[-1].get("url") if imgs else ""
+                    web_url = c.get("url") or f"/{lang_code}/videos/{pid}/"
+                    if web_url.startswith("/"):
+                        web_url = "https" + "://www.arte.tv" + web_url
+                    items.append({
+                        "id": f"arte_{lang_code}_{pid}",
+                        "title": full_t,
+                        "raw_title": full_t,
+                        "channel": f"ARTE ({lang_code.upper()})",
+                        "year": "",
+                        "duration": dur,
+                        "thumbnail": thumb,
+                        "url": web_url,
+                        "description": c.get("shortDescription") or "",
+                        "source": "eu_broadcaster"
+                    })
+                    if len(items) >= limit:
+                        return items
     except Exception as e:
         print(f"[Arte API Error] {e}")
+
+    # Fallback 1: MediathekViewWeb for DE / FR
+    if not items and lang_code in ("de", "fr"):
+        try:
+            mvw_ch = "ARTE.DE" if lang_code == "de" else "ARTE.FR"
+            mvw_q = q_clean if q_clean and q_clean.lower() != "arte" else "Arte"
+            raw_mvw = query_mediathek(mvw_q, channel=mvw_ch, size=limit)
+            for r in raw_mvw[:limit]:
+                stream_u = pick_best_mvw_url(r)
+                if not stream_u:
+                    continue
+                topic = r.get("topic") or "Arte"
+                title = r.get("title") or topic
+                clean_t = clean_display_title(topic, title)
+                ts = r.get("timestamp") or 0
+                aired = datetime.fromtimestamp(ts).strftime("%d.%m.%Y") if ts else ""
+                desc = r.get("description") or ""
+                m_img = re.search(r'(https?://[^\s"\'>]+\.(?:jpg|jpeg|png|webp))', desc)
+                thumb = m_img.group(1) if m_img else (f"/api/oerr-cover?url={urllib.parse.quote(r.get('url_website'))}" if r.get("url_website") else "")
+                items.append({
+                    "id": r.get("id") or make_entry_id(f"arte_{lang_code}_{clean_t}_{ts}"),
+                    "title": clean_t,
+                    "raw_title": title,
+                    "channel": f"ARTE ({lang_code.upper()})",
+                    "year": extract_movie_production_year(clean_t, desc),
+                    "duration": r.get("duration") or 0,
+                    "aired": aired,
+                    "thumbnail": thumb,
+                    "url": stream_u,
+                    "direct_download": stream_u,
+                    "description": desc,
+                    "raw_item": r,
+                    "source": "eu_broadcaster"
+                })
+        except Exception as e:
+            print(f"[Arte MVW Fallback Error] {e}")
+
+    # Fallback 2: Official Arte YouTube channels (for EN/ES/IT/PL or if API/MVW empty)
+    if not items:
+        arte_yt_prefix = {
+            "de": "ARTEde",
+            "fr": "ARTE France",
+            "en": "ARTE.tv Documentary",
+            "es": "ARTE en español",
+            "it": "ARTE Italia",
+            "pl": "ARTE po polsku",
+        }.get(lang_code, "ARTE")
+        yt_q = f"{arte_yt_prefix} {q_clean}" if q_clean and q_clean.lower() != "arte" else arte_yt_prefix
+        items = _query_yt_broadcaster_fallback([yt_q, f"ARTE {lang_code} documentary"], f"ARTE ({lang_code.upper()})", limit=limit)
+
     return items
 
 
@@ -1930,7 +2026,7 @@ def query_nrk_api(query: str = "", limit: int = 24) -> List[dict]:
 
 
 def _eu_post(host: str, path: str, payload: dict = None, timeout: int = 8):
-    return requests.post("https" + "://" + host + path, json=payload, headers={"User-Agent": USER_AGENT}, timeout=timeout)
+    return requests.post("https" + "://" + host + path, json=payload, headers=EU_BROWSER_HEADERS, timeout=timeout)
 
 
 def query_raiplay_api(query: str = "", limit: int = 24) -> List[dict]:
@@ -2310,54 +2406,69 @@ def query_tvp_api(query: str = "", limit: int = 12) -> List[dict]:
 
 def query_european_broadcaster(region: str, query: str = "", limit: int = 24, arte_lang: str = "en") -> List[dict]:
     """Dispatches broadcaster discovery/search to the selected European region."""
+    q_clean = (query or "").strip()
     if region == "dach":
-        return query_oerr_discover(query or "Spielfilm", limit=limit)
+        return query_oerr_discover(q_clean or "Spielfilm", limit=limit)
     elif region == "arte":
-        return query_arte_api(query, arte_lang=arte_lang, limit=limit)
+        return query_arte_api(q_clean, arte_lang=arte_lang, limit=limit)
     elif region == "es":
-        items = query_rtve_api(query, limit=limit)
+        items = query_rtve_api(q_clean, limit=limit)
         if len(items) < 4:
-            items.extend(query_arte_api(query, arte_lang="es", limit=limit - len(items)))
-        return items
+            items.extend(_query_yt_broadcaster_fallback([f"RTVE {q_clean}" if q_clean else "RTVE Documentales"], "RTVE (ES)", limit=limit - len(items)))
+        if len(items) < 4:
+            items.extend(query_arte_api(q_clean, arte_lang="es", limit=limit - len(items)))
+        return items[:limit]
     elif region == "nordics":
         per = max(4, limit // 3)
-        items = query_nrk_api(query, limit=per)
-        items.extend(query_svt_api(query, limit=per))
-        items.extend(query_yle_api(query, limit=limit - len(items)))
+        items = query_nrk_api(q_clean, limit=per)
+        items.extend(query_svt_api(q_clean, limit=per))
+        items.extend(query_yle_api(q_clean, limit=limit - len(items)))
         if len(items) < 4:
-            items.extend(query_arte_api(query, arte_lang="en", limit=limit - len(items)))
+            items.extend(_query_yt_broadcaster_fallback([f"NRK {q_clean}" if q_clean else "NRK dokumentar", f"SVT {q_clean}" if q_clean else "SVT dokumentar", f"Yle Areena {q_clean}" if q_clean else "Yle Areena"], "Nordics Public TV", limit=limit - len(items)))
+        if len(items) < 4:
+            items.extend(query_arte_api(q_clean, arte_lang="en", limit=limit - len(items)))
         return items[:limit]
     elif region == "benelux":
         half = max(4, limit // 2)
-        items = query_vrtmax_api(query, limit=half)
-        items.extend(query_rtllu_api(query, limit=limit - len(items)))
+        items = query_vrtmax_api(q_clean, limit=half)
+        items.extend(query_rtllu_api(q_clean, limit=limit - len(items)))
         if len(items) < 4:
-            items.extend(query_arte_api(query, arte_lang="fr", limit=limit - len(items)))
+            items.extend(_query_yt_broadcaster_fallback([f"VRT NWS {q_clean}" if q_clean else "VRT NWS documentaire", f"NOS {q_clean}" if q_clean else "NOS op 3", f"RTBF {q_clean}" if q_clean else "RTBF documentaire"], "Benelux Public TV", limit=limit - len(items)))
+        if len(items) < 4:
+            items.extend(query_arte_api(q_clean, arte_lang="fr", limit=limit - len(items)))
         return items[:limit]
     elif region == "czpl":
         half = max(4, limit // 2)
-        items = query_ceskatelevize_api(query, limit=half)
-        items.extend(query_tvp_api(query, limit=limit - len(items)))
+        items = query_ceskatelevize_api(q_clean, limit=half)
+        items.extend(query_tvp_api(q_clean, limit=limit - len(items)))
         if len(items) < 4:
-            items.extend(query_arte_api(query, arte_lang="pl", limit=limit - len(items)))
+            items.extend(_query_yt_broadcaster_fallback([f"Ceska televize {q_clean}" if q_clean else "Ceska televize dokument", f"TVP VOD {q_clean}" if q_clean else "TVP dokument"], "CZ/PL Public TV", limit=limit - len(items)))
+        if len(items) < 4:
+            items.extend(query_arte_api(q_clean, arte_lang="pl", limit=limit - len(items)))
         return items[:limit]
     elif region == "fr":
-        items = query_francetv_api(query, limit=limit)
+        items = query_francetv_api(q_clean, limit=limit)
         if len(items) < 4:
-            items.extend(query_arte_api(query, arte_lang="fr", limit=limit - len(items)))
+            items.extend(_query_yt_broadcaster_fallback([f"France tv {q_clean}" if q_clean else "France tv documentaire", f"INA {q_clean}" if q_clean else "INA documentaire"], "France.tv / INA", limit=limit - len(items)))
+        if len(items) < 4:
+            items.extend(query_arte_api(q_clean, arte_lang="fr", limit=limit - len(items)))
         return items[:limit]
     elif region == "it":
-        items = query_raiplay_api(query, limit=limit)
+        items = query_raiplay_api(q_clean, limit=limit)
         if len(items) < 4:
-            items.extend(query_arte_api(query, arte_lang="it", limit=limit - len(items)))
+            items.extend(_query_yt_broadcaster_fallback([f"Rai {q_clean}" if q_clean else "Rai documentario", f"RaiPlay {q_clean}" if q_clean else "Rai Cultura"], "Rai (IT)", limit=limit - len(items)))
+        if len(items) < 4:
+            items.extend(query_arte_api(q_clean, arte_lang="it", limit=limit - len(items)))
         return items[:limit]
     elif region == "pt":
-        items = query_rtp_api(query, limit=limit)
+        items = query_rtp_api(q_clean, limit=limit)
         if len(items) < 4:
-            items.extend(query_arte_api(query, arte_lang="es", limit=limit - len(items)))
+            items.extend(_query_yt_broadcaster_fallback([f"RTP {q_clean}" if q_clean else "RTP documentario", f"RTP Play {q_clean}" if q_clean else "RTP Ensina"], "RTP (PT)", limit=limit - len(items)))
+        if len(items) < 4:
+            items.extend(query_arte_api(q_clean, arte_lang="es", limit=limit - len(items)))
         return items[:limit]
     else:
-        return query_arte_api(query, arte_lang="en", limit=limit)
+        return query_arte_api(q_clean, arte_lang="en", limit=limit)
 
 
 def export_companion_files(src: Path, dst: Path):
@@ -4470,11 +4581,12 @@ def api_import_discover(payload: dict):
 
     if mode == "strm":
         strm_file = base_path.with_suffix(".strm")
-        if source == "youtube":
+        direct_link = payload.get("direct_download") or url
+        is_direct_media = any(ext in direct_link.lower() for ext in (".mp4", ".m3u8", ".mkv", ".webm"))
+        if source == "youtube" or not is_direct_media:
             proxy_url = f"{cfg.get('base_url', '').rstrip('/')}/play/{entry_id}"
             strm_file.write_text(proxy_url + "\n", encoding="utf-8")
         else:
-            direct_link = payload.get("direct_download") or url
             strm_file.write_text(direct_link + "\n", encoding="utf-8")
         entry["file_path"] = str(strm_file)
         state["entries"][entry_id] = entry
