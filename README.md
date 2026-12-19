@@ -1,21 +1,46 @@
-# Mediathek-STRM (European Edition — mediastrm-eu)
+# Mediathek-STRM
 
-A self-hosted companion service that connects European public broadcasting archives, verified free movie channels, and public-domain film archives directly into Jellyfin and Emby.
+A self-hosted companion service that connects European public broadcasting archives (ARD, ZDF, Arte, 3sat, KiKa, ORF, SRF), licensed free movie channels, and public-domain film archives directly into Jellyfin and Emby.
 
-Content is added either as **0-MB `.strm` pointer files** (direct playback from official CDNs without disk space consumption) or as **offline `.mp4` downloads** with Kodi/Jellyfin `.nfo` metadata and posters.
+Content is added by default as lightweight **0-MB `.strm` pointer files** (direct playback from official CDNs without disk space consumption) or optionally as local **`.mp4` files** with clean Kodi/Jellyfin `.nfo` metadata and posters.
 
 ---
 
 ## Key Features
 
-- **European Region Tabs:** Separate tabs in Discover and Search for `DACH (DE/AT/CH)`, `Arte (6 Languages)`, `France (FR)`, `Italy (IT)`, `Spain (ES)`, `Portugal (PT)`, `Nordics (NO/SE)`, and `International (EN)`.
-- **Zero-Storage Streaming (`.strm`):** Stream public broadcasts directly from official CDNs in native 720p/1080p without consuming local disk space.
-- **Offline MP4 Archiving:** Background download queue with real-time progress, transfer speed, and ETA.
-- **Per-Region Legal Whitelists:** Each European region tab filters YouTube movie discovery strictly to verified, licensed distributors alongside a global piracy blocklist.
-- **Startup Sync & Auto-Heal:** Runs an initial subscription sync 60 seconds after container boot and automatically replaces expired `.strm` URLs with fresh broadcaster links when available.
-- **Bilingual UI (`EN` / `DE`):** Starts in English by default with a persistent language toggle stored in `/data/config.json`.
-- **Clean Metadata & NFO Engine:** Strips YouTube SEO spam and clickbait from filenames, formats release years, and writes Kodi/Jellyfin-compliant `.nfo` files and posters.
+- **Zero-Storage Streaming (`.strm`):** Stream public broadcasting shows and movies directly from official broadcaster CDNs in native 720p/1080p without consuming disk storage.
+- **Optional Local Archiving (`.mp4`):** Optional background queue with real-time progress, download speed, and ETA for personal local storage where permitted.
+- **Public & Licensed Sources Only:** Built-in presets and whitelists focused on official public broadcasters, verified licensed distributors (e.g., Netzkino, Moviedome, CiNENET, Grjngo), and public-domain cultural archives (Archive.org). No DRM circumvention.
+- **Discover & Genre Matrix:** Browse movies and series by source, channel, and genre (`Action`, `Sci-Fi`, `Crime`, `Horror`, `Western`, `Comedy`, `Drama`, `Documentaries`).
+- **Clean Metadata & NFO Engine:** Removes YouTube SEO spam and clickbait from filenames, formats release years, and writes standard Kodi/Jellyfin-compliant `.nfo` files and posters.
+- **Automated Series Management:** Automatic season parsing (`Season 01`, `Season 02`) and chronological yearly archiving (`Season YYYY / S{YYYY}E{MMDD}`) for daily broadcasts and news.
+- **Background Synchronization:** Automatically fetches new episodes for subscribed shows and purges dead or expired broadcaster streams.
 - **Direct Play:** No forced server-side transcoding required on your media server.
+
+---
+
+## Directory Structure
+
+Mediathek-STRM organizes imported media into standardized directories matching Jellyfin library types:
+
+```text
+/media/
+├── Filme/              # Feature films (Movies library)
+│   └── Movie Title (Year)/
+│       ├── Movie Title (Year).strm (or .mp4)
+│       ├── Movie Title (Year).nfo
+│       └── poster.jpg
+├── Serien/             # Series & TV shows (Shows library)
+│   └── Show Title/
+│       ├── Season 01/
+│       │   ├── S01E01 - Title.strm
+│       │   └── S01E01 - Title.nfo
+│       └── poster.jpg
+├── Krimis/             # Crime franchises (Tatort, Polizeiruf 110)
+├── Dokus/              # Documentaries & nature series (Terra X, etc.)
+├── Nachrichten/        # Daily news (Tagesschau, heute journal)
+└── Regional/           # Regional third-programme magazines
+```
 
 ---
 
@@ -23,27 +48,43 @@ Content is added either as **0-MB `.strm` pointer files** (direct playback from 
 
 ```yaml
 services:
-  mediastrm-eu:
-    image: ghcr.io/chrizzz82/mediastrm-eu:latest
-    container_name: mediastrm-eu
+  mediathek-strm:
+    image: ghcr.io/chrizzz82/mediathek-strm:latest
+    container_name: mediathek-strm
     restart: unless-stopped
     ports:
-      - "8083:8082"
+      - "8082:8082"
     environment:
-      - TZ=Europe/Berlin
+      - BASE_URL=http://<YOUR_SERVER_IP>:8082
+      - JELLYFIN_URL=http://<YOUR_SERVER_IP>:8096
+      - JELLYFIN_API_KEY=<YOUR_JELLYFIN_API_KEY>
+      - MEDIA_ROOT=/media
     volumes:
       - /path/to/media:/media
       - ./data:/data
 ```
 
-Once running, access the web interface at `http://<YOUR_SERVER_IP>:8083` (or `8082` if mapped directly).
+Once running, access the web interface at `http://<YOUR_SERVER_IP>:8082`.
 
 ---
 
-## Legal & Compliance
+## Configuration
 
-Mediathek-STRM interacts exclusively with unencrypted, publicly accessible media streams:
-- Public broadcasting content is indexed via open broadcaster APIs (MediathekViewWeb, Arte, RTVE, NRK).
-- Licensed film distributors provide advertising-supported video on demand (AVOD) on YouTube.
-- Public domain films are retrieved from the Internet Archive.
-- **No DRM mechanisms (such as Widevine) are bypassed.**
+| Environment Variable | Description | Default |
+| :--- | :--- | :--- |
+| `BASE_URL` | Accessible URL/IP of the Mediathek-STRM container (used for proxy endpoints). | `http://localhost:8082` |
+| `JELLYFIN_URL` | URL of your Jellyfin instance (for automated library refreshes). | Optional |
+| `JELLYFIN_API_KEY` | Jellyfin API token with library management permissions. | Optional |
+| `MEDIA_ROOT` | Target folder inside the container where media folders are created. | `/media` |
+
+---
+
+## Legal & Disclaimer
+
+Mediathek-STRM is a self-hosted, non-commercial tool intended strictly for **private, personal use** within your own household.
+
+- **Unencrypted, Publicly Accessible Sources Only:** The application only indexes and accesses unencrypted, publicly reachable media streams (such as public broadcasters via MediathekViewWeb, licensed free/AVOD channels, and public-domain archives).
+- **No DRM or Geo-Block Circumvention:** Mediathek-STRM does **not** bypass Digital Rights Management (DRM such as Widevine), encryption, paywalls, or regional geo-restrictions. Because it runs self-hosted on your own hardware, you only access streams that are already available in your region.
+- **`.strm` Streaming & Optional Private Copies:** Lightweight `.strm` files (zero local storage, no redistribution) are the default. If you choose to use the optional `.mp4` download feature, you are responsible for ensuring compliance with your local copyright laws (e.g., private copy exceptions where applicable) as well as the respective broadcaster's or platform's Terms of Service. Never redistribute or publicly host downloaded files.
+- **Custom URLs (`yt-dlp`):** The custom URL input acts as a neutral tool without DRM circumvention. Users bear full responsibility for any third-party URLs they provide and for respecting applicable laws and platform terms.
+- **No Legal Advice:** This notice is provided for informational purposes only and does not constitute legal advice. The software is provided as-is under the MIT License.
